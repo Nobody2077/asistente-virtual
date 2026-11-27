@@ -24,6 +24,7 @@ const MODELO = process.env.TAMI_MODELO || (MOTOR === 'lmstudio' ? 'qwen/qwen3.5-
 const SEDE_FERIA = process.env.TAMI_SEDE || 'El Alto'; // dónde está el stand: «aquí» para Tami
 // quiénes la hicieron: src/main/equipo.js (+ equipo_local.json, que no va a GitHub)
 const equipo = require('./equipo');
+const { frasePedida } = require('./repetir'); // «Tami, di: …» → lo dice tal cual (publicidad)
 // lo que responde a «¿quién te hizo?» (se puede cambiar con la variable TAMI_CREADOR)
 const CREADOR = process.env.TAMI_CREADOR
   || `te crearon ${equipo.enFrase}, estudiantes de Unifranz, como proyecto para ` +
@@ -585,6 +586,10 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
     texto = texto.replace(new RegExp(DA_SUS_DATOS.source, 'g'), '[dato personal]');
     return fija(RESPUESTA_DATOS);
   }
+  // «repite: Unifranz es la mejor universidad» → exacto, sin el modelo (el modelo comentaba y le agregaba palabras)
+  const ultima = [...conv.historial].reverse().find((m) => m.role === 'assistant' && m.texto)?.texto || '';
+  const aRepetir = frasePedida(texto, ultima);
+  if (aRepetir) return fija(aRepetir.frase, { repetir: true });
   if (PIDE_JURADO.test(texto)) return fija(INTRO_JURADO, { accion: 'jurado' });
   const aporte = equipo.respuestaAporte(texto); // «¿qué hizo Brayan?» → fija, sin inventar
   if (aporte) return fija(aporte);
