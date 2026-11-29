@@ -28,10 +28,13 @@ if not defined TAMI_CEREBRO (
     set "TAMI_CEREBRO=3b"
     if exist "%M9%" if %RAMGB% geq 15 set "TAMI_CEREBRO=9b"
 )
-REM  TAMI_GPU=0 apaga la tarjeta de video (todo en CPU). Por defecto: 9B en GPU, 3B en CPU.
+REM  TAMI_GPU=0 apaga la tarjeta de video (todo en CPU). Por defecto: GPU si hay una dedicada
+REM  (NVIDIA / Radeon RX / Arc; llama.cpp Vulkan sirve para las tres), si no, CPU.
+set "GPUDED=0"
+for /f %%g in ('powershell -NoProfile -Command "if (Get-CimInstance Win32_VideoController | Where-Object { $_.Name -match 'NVIDIA|Radeon RX|Arc' }) { 1 } else { 0 }"') do set "GPUDED=%%g"
 if not defined TAMI_GPU (
     set "TAMI_GPU=0"
-    if /i "%TAMI_CEREBRO%"=="9b" set "TAMI_GPU=99"
+    if "%GPUDED%"=="1" set "TAMI_GPU=99"
 )
 if /i "%TAMI_CEREBRO%"=="9b" (
     set "MODELO_GGUF=%M9%"
