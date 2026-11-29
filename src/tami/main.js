@@ -345,6 +345,7 @@ ipcMain.handle('tami:jurado-datos', () => ({ equipo: equipo.conAportes, atendido
 async function autoprueba(pregunta) {
   const fs = require('node:fs');
   const dir = path.join(__dirname, '..', '..', 'capturas');
+  fs.mkdirSync(dir, { recursive: true }); // en el USB no se copia capturas\
   const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const foto = async (nombre) => {
     fs.writeFileSync(path.join(dir, `app_${nombre}.png`), (await ventana.webContents.capturePage()).toPNG());
