@@ -46,11 +46,12 @@ if /i "%TAMI_CEREBRO%"=="9b" (
 echo [1/4] Cerebro %TAMI_MODELO% (RAM %RAMGB% GB, capas en GPU: %TAMI_GPU%)...
 echo       Desde un USB tarda 1-3 minutos en cargar: es normal.
 curl -sf http://127.0.0.1:8080/health >nul 2>&1 || (
-    start "Tami - cerebro" /min "%T%motor\llama-b12198\llama-server.exe" -m "%MODELO_GGUF%" -c 8192 -ngl %TAMI_GPU% -np 1 -fa auto --reasoning off --cache-ram 1024 --no-mmap --no-webui --host 127.0.0.1 --port 8080 --alias %TAMI_MODELO%
+    start "Tami - cerebro" /min "%T%motor\llama-b12198\llama-server.exe" -m "%MODELO_GGUF%" -c 8192 -ngl %TAMI_GPU% -np 1 -fa auto --reasoning off --cache-ram 1024 --load-mode none --no-webui --host 127.0.0.1 --port 8080 --alias %TAMI_MODELO%
 )
 REM  -ngl capas en la GPU / -np 1 una ranura (usa su cache) / --reasoning off sin modo pensamiento
 REM  --cache-ram 1024: a lo sumo 1 GB de RAM para recordar prompts (por defecto eran 8 GB)
-REM  --no-mmap: carga el modelo entero a la RAM una vez (si no, leeria del USB lento mientras piensa)
+REM  --load-mode none: carga el modelo entero a la RAM una vez (si no, leeria del USB lento mientras piensa)
+REM  (en llama.cpp b12198 ya no existe --no-mmap: se reemplazo por --load-mode)
 goto memoria
 
 :cerebro_propio
@@ -87,7 +88,8 @@ set /a n=0
 REM ping espera ~1 s; timeout falla si la ventana no tiene teclado
 ping -n 2 127.0.0.1 >nul
 set /a n+=1
-if %n% geq 150 goto fallo
+REM  300 vueltas (~5 min): desde un USB lento los Python tardan en leer sus librerias
+if %n% geq 300 goto fallo
 if defined TAMI_LLM_URL goto esperar_propio
 curl -sf http://127.0.0.1:8080/health >nul 2>&1 || goto esperar
 goto esperar_resto
@@ -109,6 +111,6 @@ if exist "node_modules\electron\dist\electron.exe" (
 exit /b 0
 
 :fallo
-echo [ERROR] Algo no arranco en 2,5 minutos. Mira las ventanas minimizadas "Tami - ...".
+echo [ERROR] Algo no arranco en 5 minutos. Mira las ventanas minimizadas "Tami - ...".
 pause
 exit /b 1
