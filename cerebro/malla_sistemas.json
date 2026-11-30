@@ -1,0 +1,103 @@
+{
+  "_fuente": "Malla oficial 2026 de Ingeniería de Sistemas e Innovación Digital: imagen de la página de la carrera (wp-content/uploads/2026/06/malla-ingenieria-de-sistemas-e-innovacion-digital-scaled.webp) y folleto MALLA-SIS-2026-Lectura-digital.pdf (wp-content/uploads/2026/10). Copiado el 2026-11-30.",
+  "carrera": "Ingeniería de Sistemas e Innovación Digital",
+  "duracion": "4 años y medio (9 semestres)",
+  "doble_titulacion": "Doble titulación con la Universidad de Mondragón México: Licenciatura en Ingeniería de Sistemas e Innovación Digital",
+  "niveles": [
+    { "nombre": "básico", "semestres": [1, 2, 3] },
+    { "nombre": "intermedio", "semestres": [4, 5] },
+    { "nombre": "avanzado", "semestres": [6, 7, 8, 9] }
+  ],
+  "areas": [
+    "Producción de Sistemas",
+    "Control de Calidad y Testeo de Software",
+    "Redes y Comunicaciones",
+    "Innovación Tecnológica",
+    "Inteligencia Numérica",
+    "Proyectos Transversales Integradores"
+  ],
+  "menciones": {
+    "IA": "Inteligencia Artificial y Ciencia de Datos",
+    "CIBER": "Ciberseguridad y Blockchain"
+  },
+  "materias": [
+    { "codigo": "FBD-111", "semestre": 1, "nombre": "Fundamentos de Bases de Datos", "area": "Producción de Sistemas" },
+    { "codigo": "PFU-111", "semestre": 1, "nombre": "Programación Fundamental", "area": "Producción de Sistemas" },
+    { "codigo": "ESE-111", "semestre": 1, "nombre": "Ética y Sostenibilidad Empresarial", "area": "Innovación Tecnológica" },
+    { "codigo": "FEI-111", "semestre": 1, "nombre": "Fundamentos de Emprendimiento e Innovación", "area": "Innovación Tecnológica" },
+    { "codigo": "MIN-111", "semestre": 1, "nombre": "Matemática para Ingeniería", "area": "Inteligencia Numérica" },
+    { "codigo": "PIN-111", "semestre": 1, "nombre": "Proyecto Integrador I", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "GBD-211", "semestre": 2, "nombre": "Gestión de Bases de Datos", "area": "Producción de Sistemas" },
+    { "codigo": "PWE-211", "semestre": 2, "nombre": "Programación en la Web", "area": "Producción de Sistemas" },
+    { "codigo": "SOP-211", "semestre": 2, "nombre": "Sistemas Operativos", "area": "Redes y Comunicaciones" },
+    { "codigo": "TDE-211", "semestre": 2, "nombre": "Transformación Digital en la Empresa", "area": "Innovación Tecnológica" },
+    { "codigo": "MMS-211", "semestre": 2, "nombre": "Matemáticas para la Modelización y Simulación Avanzada", "area": "Inteligencia Numérica" },
+    { "codigo": "PIN-212", "semestre": 2, "nombre": "Proyecto Integrador II", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "EDA-311", "semestre": 3, "nombre": "Electiva II (Estructuras de Datos)", "area": "Producción de Sistemas" },
+    { "codigo": "PAV-311", "semestre": 3, "nombre": "Programación Avanzada", "area": "Producción de Sistemas" },
+    { "codigo": "FRE-311", "semestre": 3, "nombre": "Fundamentos de Redes", "area": "Redes y Comunicaciones" },
+    { "codigo": "IAA-311", "semestre": 3, "nombre": "Inteligencia Artificial Aplicada", "area": "Innovación Tecnológica" },
+    { "codigo": "LGP-311", "semestre": 3, "nombre": "Electiva I (Liderazgo y Gestión de Proyectos Ágiles)", "area": "Innovación Tecnológica" },
+    { "codigo": "ECC-311", "semestre": 3, "nombre": "Estrategias de Comunicación en Contextos Digitales", "area": "Innovación Tecnológica" },
+    { "codigo": "PIN-313", "semestre": 3, "nombre": "Proyecto Integrador III", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "ADS-411", "semestre": 4, "nombre": "Arquitectura y Desarrollo de Sistemas Avanzados", "area": "Producción de Sistemas" },
+    { "codigo": "PDM-411", "semestre": 4, "nombre": "Programación de Dispositivos Móviles", "area": "Producción de Sistemas" },
+    { "codigo": "ISO-411", "semestre": 4, "nombre": "Ingeniería de Software", "area": "Control de Calidad y Testeo de Software" },
+    { "codigo": "SRE-411", "semestre": 4, "nombre": "Seguridad en Redes", "area": "Redes y Comunicaciones" },
+    { "codigo": "MCS-411", "semestre": 4, "nombre": "Modelado y Construcción de Sistemas Complejos", "area": "Inteligencia Numérica" },
+    { "codigo": "PIN-414", "semestre": 4, "nombre": "Proyecto Integrador IV", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "ANI-511", "semestre": 5, "nombre": "Animación 3D", "area": "Producción de Sistemas" },
+    { "codigo": "AMT-511", "semestre": 5, "nombre": "Aplicaciones Móviles con Tecnologías Emergentes", "area": "Producción de Sistemas" },
+    { "codigo": "SDI-511", "semestre": 5, "nombre": "Sistemas Distribuidos", "area": "Redes y Comunicaciones" },
+    { "codigo": "FIO-511", "semestre": 5, "nombre": "Fundamentos IoT", "area": "Redes y Comunicaciones" },
+    { "codigo": "LSM-311", "semestre": 5, "nombre": "Electiva IV (Lean Startup y Modelos de Negocio)", "area": "Innovación Tecnológica" },
+    { "codigo": "LED-511", "semestre": 5, "nombre": "Electiva III (Liderazgo y Ética Digital)", "area": "Innovación Tecnológica" },
+    { "codigo": "PIN-515", "semestre": 5, "nombre": "Proyecto Integrador V", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "IAW-611", "semestre": 6, "nombre": "Ingeniería de Aplicaciones Web Avanzadas", "area": "Producción de Sistemas" },
+    { "codigo": "PEI-611", "semestre": 6, "nombre": "Programación de Entornos Interactivos y Videojuegos", "area": "Producción de Sistemas" },
+    { "codigo": "UDS-611", "semestre": 6, "nombre": "UI Design y Sistemas de Interfaces Visuales", "area": "Producción de Sistemas" },
+    { "codigo": "OPI-611", "semestre": 6, "nombre": "Optimización de Procesos con IA", "area": "Control de Calidad y Testeo de Software" },
+    { "codigo": "MIA-611", "semestre": 6, "nombre": "Metodología de la Investigación Aplicada", "area": "Inteligencia Numérica" },
+    { "codigo": "PIN-616", "semestre": 6, "nombre": "Proyecto Integrador VI", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "DPI-711", "semestre": 7, "nombre": "Desarrollo de Programación Inmersiva y Realidad Aumentada", "area": "Producción de Sistemas" },
+    { "codigo": "TQA-711", "semestre": 7, "nombre": "Testing, Quality Assurance", "area": "Control de Calidad y Testeo de Software" },
+    { "codigo": "EHP-711", "semestre": 7, "nombre": "Electiva V (Ethical Hacking y Pen Testing)", "area": "Control de Calidad y Testeo de Software" },
+    { "codigo": "GIR-711", "semestre": 7, "nombre": "Gestión de Infraestructuras de Red y Servidores", "area": "Redes y Comunicaciones" },
+    { "codigo": "SAR-711", "semestre": 7, "nombre": "Electiva VI (Seguridad Avanzada en Redes y Sistemas)", "area": "Redes y Comunicaciones" },
+    { "codigo": "GPT-711", "semestre": 7, "nombre": "Gestión de Proyectos Tecnológicos", "area": "Innovación Tecnológica" },
+    { "codigo": "PIN-717", "semestre": 7, "nombre": "Proyecto Integrador VII", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "MPM-811", "semestre": 8, "nombre": "Modelado Predictivo y Minería de Datos", "area": "Producción de Sistemas", "mencion": "IA" },
+    { "codigo": "APR-811", "semestre": 8, "nombre": "Aprendizaje Profundo y Redes Neuronales", "area": "Producción de Sistemas", "mencion": "IA" },
+    { "codigo": "VAA-811", "semestre": 8, "nombre": "Visualización Avanzada y Analítica Predictiva", "area": "Producción de Sistemas", "mencion": "IA" },
+    { "codigo": "SCC-811", "semestre": 8, "nombre": "Smart Contracts para la Ciberseguridad", "area": "Producción de Sistemas", "mencion": "CIBER" },
+    { "codigo": "FAB-811", "semestre": 8, "nombre": "Fundamentos Avanzados de Blockchain y Seguridad Digital", "area": "Control de Calidad y Testeo de Software", "mencion": "CIBER" },
+    { "codigo": "ERB-811", "semestre": 8, "nombre": "Evaluación y Regulación de Blockchain en Entornos Seguros", "area": "Innovación Tecnológica", "mencion": "CIBER" },
+    { "codigo": "AIN-811", "semestre": 8, "nombre": "Auditoría Informática", "area": "Control de Calidad y Testeo de Software" },
+    { "codigo": "PPR-811", "semestre": 8, "nombre": "Práctica Profesional", "area": "Innovación Tecnológica", "nota": "con todo el séptimo semestre aprobado" },
+    { "codigo": "PIN-818", "semestre": 8, "nombre": "Proyecto Integrador VIII", "area": "Proyectos Transversales Integradores" },
+
+    { "codigo": "PLN-911", "semestre": 9, "nombre": "Procesamiento del Lenguaje Natural y Análisis de Sentimientos", "area": "Producción de Sistemas", "mencion": "IA" },
+    { "codigo": "EGC-911", "semestre": 9, "nombre": "Ética y Gobernanza en Ciencia de Datos", "area": "Control de Calidad y Testeo de Software", "mencion": "IA" },
+    { "codigo": "SDB-911", "semestre": 9, "nombre": "Sistemas Distribuidos para Big Data e Inteligencia Artificial", "area": "Redes y Comunicaciones", "mencion": "IA" },
+    { "codigo": "ICT-911", "semestre": 9, "nombre": "Innovación en Ciberseguridad a Través de Tecnologías Descentralizadas", "area": "Control de Calidad y Testeo de Software", "mencion": "CIBER" },
+    { "codigo": "ISB-911", "semestre": 9, "nombre": "Integración de Soluciones Blockchain en Sistemas Legados", "area": "Control de Calidad y Testeo de Software", "mencion": "CIBER" },
+    { "codigo": "RIF-911", "semestre": 9, "nombre": "Respuesta a Incidentes y Forense Digital", "area": "Innovación Tecnológica", "mencion": "CIBER" },
+    { "codigo": "TGR-911", "semestre": 9, "nombre": "Taller de Grado", "area": "Innovación Tecnológica", "nota": "con todo el octavo semestre aprobado" },
+    { "codigo": "PIF-911", "semestre": 9, "nombre": "Proyecto Integrador Final", "area": "Proyectos Transversales Integradores" }
+  ],
+  "microcredenciales": [
+    { "numero": 1, "nombre": "Desarrollo de Software y Gestión de Datos", "materias": ["PFU-111", "GBD-211", "EDA-311"] },
+    { "numero": 2, "nombre": "Liderazgo de Proyectos Tecnológicos con Metodologías Ágiles", "materias": ["GPT-711", "LGP-311"] },
+    { "numero": 3, "nombre": "Ética y Gobernanza en el Entorno Digital", "materias": ["ESE-111", "AIN-811", "LED-511"] },
+    { "numero": 4, "nombre": "Gestión de la Innovación y Proyectos de Vanguardia", "materias": ["FEI-111", "DPI-711", "LSM-311"] },
+    { "numero": 5, "nombre": "Ciberseguridad Ofensiva y Detección de Vulnerabilidades", "materias": ["SOP-211", "FRE-311", "EHP-711"] },
+    { "numero": 6, "nombre": "Arquitectura de Seguridad en Redes y Sistemas Distribuidos", "materias": ["SRE-411", "GIR-711", "SAR-711"] }
+  ]
+}

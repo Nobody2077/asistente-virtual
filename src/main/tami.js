@@ -25,6 +25,7 @@ const SEDE_FERIA = process.env.TAMI_SEDE || 'El Alto'; // dónde está el stand:
 // quiénes la hicieron: src/main/equipo.js (+ equipo_local.json, que no va a GitHub)
 const equipo = require('./equipo');
 const { frasePedida } = require('./repetir'); // «Tami, di: …» → lo dice tal cual (publicidad)
+const { responderMalla, pistaMalla, RESUMEN_FICHA } = require('./malla'); // materias por semestre, exactas (sin el modelo)
 // lo que responde a «¿quién te hizo?» (se puede cambiar con la variable TAMI_CREADOR)
 const CREADOR = process.env.TAMI_CREADOR
   || `te crearon ${equipo.enFrase}, estudiantes de Unifranz, como proyecto para ` +
@@ -185,8 +186,8 @@ const SISTEMAS_PAGINA = 'Más de la página oficial de la carrera:\n' +
   '«Ciberseguridad y Blockchain» (seguridad digital, protección de datos, análisis forense, blockchain, ' +
   'aplicaciones web avanzadas).\n' +
   '- Modalidades de graduación: examen de grado, tesis, proyecto de grado, trabajo dirigido o graduación por excelencia.\n' +
-  '- La lista de materias por semestre (malla curricular) NO la tienes: se descarga de la página de la carrera. ' +
-  'Si la piden, no inventes materias: ofrece mostrar la ficha con su código QR, que lleva a esa página.';
+  `${RESUMEN_FICHA}\n` +
+  '- Las materias exactas de cada semestre las dice otra parte del programa: tú NO enumeres materias de memoria.';
 
 // La ficha completa de Sistemas (va en la personalidad: así casi nunca hace falta buscar en la memoria).
 function fichaSistemas() {
@@ -590,6 +591,18 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
   const ultima = [...conv.historial].reverse().find((m) => m.role === 'assistant' && m.texto)?.texto || '';
   const aRepetir = frasePedida(texto, ultima);
   if (aRepetir) return fija(aRepetir.frase, { repetir: true });
+  // la malla (materias por semestre, menciones, microcredenciales, doble titulación): exacta, del JSON
+  conv.malla = conv.malla || {};
+  const deMalla = responderMalla(texto, conv.malla);
+  if (deMalla) {
+    // frase por frase, como el modelo: la voz empieza a hablar ya (una lista de semestre dura ~20 s)
+    const frases = deMalla.texto.match(/[^.?!]+[.?!]+/g) || [deMalla.texto];
+    frases.forEach((f) => onFrase(f.trim()));
+    conv.historial.push({ role: 'user', content: `El estudiante dice: ${texto}`, texto });
+    conv.historial.push({ role: 'assistant', content: deMalla.texto, texto: deMalla.texto });
+    return { texto: deMalla.texto, mostrar: deMalla.mostrarFicha ? mostrarCarrera(sistemas()) : null, datos: [], malla: true };
+  }
+  conv.malla = {}; // cambió de tema: «sí» ya no significa «cuéntame el siguiente semestre»
   if (PIDE_JURADO.test(texto)) return fija(INTRO_JURADO, { accion: 'jurado' });
   const aporte = equipo.respuestaAporte(texto); // «¿qué hizo Brayan?» → fija, sin inventar
   if (aporte) return fija(aporte);
@@ -614,6 +627,8 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
   let hits = [];
   const carreras = carrerasEnCharla(conv, texto);
   let datos = bloqueFichas(carreras) + bloqueConfirmados(texto, carreras) + bloqueNoExisten(texto);
+  const pista = pistaMalla(texto); // «me encantan los videojuegos» → las materias reales que tienen que ver
+  if (pista) datos = `${datos}${datos ? '\n' : ''}${pista}`;
   const vacio = SIN_DATOS.find(([re]) => re.test(texto));
   if (vacio) {
     // tema que la web de Unifranz no cubre: ni se busca (traería noticias sueltas que la confunden)
