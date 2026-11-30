@@ -166,7 +166,106 @@ async function cerrarFicha() {
   if (!fichaAbierta) window.cerebro.ficha(false);
 }
 
-window.cerebro.alMostrar((f) => mostrarFicha(f));
+window.cerebro.alMostrar((f) => { cerrarMalla(); mostrarFicha(f); });
+
+// --- la malla curricular visual (30/11) ---------------------------------------------------------------
+// Llega de main.js cuando Tami responde algo de la malla (src/main/malla.js decide QUÉ encender):
+//   vista 'semestre' → mapa de los 9 arriba + las materias de ese semestre en grande
+//   vista 'todo'     → los 9 semestres en columnas; las materias de la respuesta brillan
+const MALLA_DURA = 75_000;
+const ORD = ['', '1.er', '2.º', '3.er', '4.º', '5.º', '6.º', '7.º', '8.º', '9.º'];
+let cerrarMallaLuego = null;
+const nivelDe = (niveles, n) => niveles.find((x) => x.semestres.includes(n))?.nombre ?? '';
+
+function tarjeta(m, menciones) {
+  const el = document.createElement('div');
+  el.className = 'm-card';
+  const electiva = m.nombre.match(/^Electiva ([IVX]+) \((.+)\)$/);
+  el.textContent = electiva ? electiva[2] : m.nombre;
+  if (electiva) el.append(Object.assign(document.createElement('span'), { className: 'tag', textContent: `Electiva ${electiva[1]}` }));
+  if (/^PI[NF]-/.test(m.codigo)) el.classList.add('integrador');
+  if (m.mencion === 'IA') el.classList.add('ia');
+  if (m.mencion === 'CIBER') el.classList.add('ciber');
+  el.dataset.codigo = m.codigo;
+  el.title = menciones[m.mencion] || '';
+  return el;
+}
+
+function mostrarMalla(d) {
+  if (explicando) return; // en medio de una presentación no se cruza
+  demo.ocultar();
+  cerrarFicha();
+  const panel = $('malla');
+  const cuerpo = $('malla-cuerpo');
+  $('malla-qr').innerHTML = d.qr; // SVG armado en main.js (librería qrcode), no viene del estudiante
+  panel.classList.toggle('vista-todo', d.vista === 'todo');
+  panel.classList.toggle('vista-semestre', d.vista === 'semestre');
+  const resaltar = new Set(d.resaltar || []);
+  panel.classList.toggle('resaltando', d.vista === 'todo' && resaltar.size > 0);
+
+  if (d.vista === 'semestre') {
+    const n = d.semestre;
+    $('malla-paso').textContent = `Malla curricular 2026 · nivel ${nivelDe(d.niveles, n)}`;
+    $('malla-titulo').textContent = `${ORD[n]} semestre`;
+    $('malla-mapa').replaceChildren(...Array.from({ length: 9 }, (_, i) => {
+      const b = document.createElement('div');
+      b.className = `m-mapa${i + 1 === n ? ' actual' : ''}`;
+      b.textContent = i + 1;
+      b.append(Object.assign(document.createElement('small'), { textContent: nivelDe(d.niveles, i + 1) }));
+      return b;
+    }));
+    const del = d.materias.filter((m) => m.semestre === n);
+    const grupos = [
+      ['Materias', del.filter((m) => !m.mencion)],
+      [`Mención ${d.menciones.IA}`, del.filter((m) => m.mencion === 'IA')],
+      [`Mención ${d.menciones.CIBER}`, del.filter((m) => m.mencion === 'CIBER')],
+    ].filter(([, lista]) => lista.length);
+    let k = 0;
+    cuerpo.replaceChildren(...grupos.map(([titulo, lista]) => {
+      const g = document.createElement('div');
+      g.className = 'm-grupo';
+      if (grupos.length > 1) g.append(Object.assign(document.createElement('h4'), { textContent: titulo }));
+      const cont = Object.assign(document.createElement('div'), { className: 'm-lista' });
+      cont.append(...lista.map((m) => { const t = tarjeta(m, d.menciones); t.style.animationDelay = `${(k++) * 0.12}s`; return t; }));
+      g.append(cont);
+      return g;
+    }));
+  } else {
+    $('malla-paso').textContent = 'Malla curricular 2026 · 9 semestres';
+    $('malla-titulo').textContent = 'Ingeniería de Sistemas e Innovación Digital';
+    cuerpo.replaceChildren(...Array.from({ length: 9 }, (_, i) => {
+      const n = i + 1;
+      const col = document.createElement('div');
+      col.className = 'm-col';
+      col.style.animationDelay = `${i * 0.08}s`;
+      const h = document.createElement('h3');
+      h.textContent = n;
+      h.append(Object.assign(document.createElement('small'), { textContent: nivelDe(d.niveles, n) }));
+      // orden: comunes → mención IA → mención Ciber → Proyecto Integrador (siempre al pie de la columna)
+      const peso = (m) => (/^PI[NF]-/.test(m.codigo) ? 3 : m.mencion === 'CIBER' ? 2 : m.mencion === 'IA' ? 1 : 0);
+      const delSem = d.materias.filter((m) => m.semestre === n).sort((a, b) => peso(a) - peso(b));
+      col.append(h, ...delSem.map((m) => {
+        const t = tarjeta(m, d.menciones);
+        if (resaltar.has(m.codigo)) t.classList.add('brilla');
+        return t;
+      }));
+      return col;
+    }));
+  }
+  document.body.classList.add('con-malla');
+  avatar.mirar(-0.35, -0.1); // la mira de reojo, como quien la presenta
+  avatar.gesto('presentar');
+  setTimeout(() => avatar.mirar(0, 0), 1800);
+  clearTimeout(cerrarMallaLuego);
+  cerrarMallaLuego = setTimeout(cerrarMalla, MALLA_DURA);
+}
+
+function cerrarMalla() {
+  clearTimeout(cerrarMallaLuego);
+  document.body.classList.remove('con-malla');
+}
+
+window.cerebro.alMalla?.((d) => mostrarMalla(d));
 $('ficha-cerrar').addEventListener('click', cerrarFicha);
 let yaInvito = false;
 function alEstado({ listo, error }) {
@@ -219,7 +318,7 @@ async function invitar() {
 
 async function despedirse() {
   enCharla = false;
-  cerrarFicha(); // el siguiente estudiante empieza sin la ficha del anterior
+  cerrarFicha(); cerrarMalla(); // el siguiente estudiante empieza sin la ficha del anterior
   const frase = await window.cerebro.reiniciar();
   dicho = '';
   voz.decir(frase, alSonarFrase(frase));
@@ -264,7 +363,7 @@ async function explicarme() {
   if (explicando) return;
   explicando = true;
   enCharla = true;
-  cerrarFicha();
+  cerrarFicha(); cerrarMalla();
   demo.ocultar();
   document.body.classList.add('con-explica'); // en vertical la presentación va abajo: los subtítulos suben (tami.css)
   avatar.gesto('presentar');
@@ -315,7 +414,7 @@ async function presentarJurado() {
   explicando = true;
   enCharla = true;
   voz.callar();
-  cerrarFicha();
+  cerrarFicha(); cerrarMalla();
   demo.ocultar();
   document.body.classList.add('con-jurado', 'con-explica'); // con-explica: en vertical la burbuja sube (tami.css)
   const { equipo = [] } = await window.cerebro.juradoDatos().catch(() => ({}));
@@ -378,7 +477,7 @@ async function modoFoto() {
   fotoActiva = true;
   for (let i = 0; i < 40 && voz.hablando; i++) await espera(150); // que termine de decir «¡a la cuenta de tres!»
   demo.ocultar();
-  cerrarFicha();
+  cerrarFicha(); cerrarMalla();
   document.body.classList.add("con-foto");
   avatar.mirar(0, 0);                 // mira a la cámara
   avatar.emocion("happy", 0.18);      // sonrisa (más alto, en este modelo cierra los ojos)
@@ -613,6 +712,7 @@ window.tamiPrueba = {
   foto: () => { modoFoto(); return 0; },
   gesto: (nombre) => { avatar.gesto(nombre); return 0; }, // para fotos de gestos en el stand
   jurado: () => { presentarJurado(); return 0; },
+  malla: (d) => { mostrarMalla(d); return 0; }, // para fotos: tamiPrueba.malla({ vista, semestre, resaltar, … })
   escuchar: async (ms) => { await empezarAEscuchar(); await new Promise((r) => setTimeout(r, ms)); await terminarDeEscuchar(); },
   estado: () => ({ hablando: voz.hablando, pensando, burbuja: burbujaTexto.textContent.slice(0, 60), gesto: avatar.haciendo().join(",") }),
 };

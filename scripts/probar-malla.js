@@ -59,7 +59,7 @@ for (const [turnos, espera] of CASOS) {
   const ok = espera === null ? r === null : Boolean(r && espera.test(r.texto));
   if (ok) bien++;
   console.log(`${ok ? '✔' : '✘'} ${turnos.join(' → ')}`);
-  if (r) console.log(`    ${r.texto}${r.mostrarFicha ? '  [FICHA]' : ''}`);
+  if (r) console.log(`    ${r.texto}${r.visual ? `  [MALLA ${JSON.stringify(r.visual)}]` : ''}`);
 }
 console.log(`\n${bien}/${CASOS.length} bien`);
 process.exit(bien === CASOS.length ? 0 : 1);

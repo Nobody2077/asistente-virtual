@@ -180,6 +180,16 @@ const ANCHO_TAMI = 560;
 const ANCHO_FICHA = 380;
 const CONTACTO = 'Admisiones El Alto · 2 2823421 · admisiones.elalto@unifranz.edu.bo';
 
+// La malla para el panel: las materias + qué encender + un QR a la página de la carrera (se calcula una vez).
+const { MALLA } = require('../main/malla');
+let qrMalla = null;
+async function armarMalla(visual) {
+  qrMalla ??= await QRCode.toString(MALLA.url, {
+    type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' },
+  });
+  return { ...visual, materias: MALLA.materias, menciones: MALLA.menciones, niveles: MALLA.niveles, qr: qrMalla };
+}
+
 async function armarFicha(m) {
   const qr = await QRCode.toString(m.tipo === 'carrera' ? m.carrera.url : m.url, {
     type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#111111', light: '#ffffff' },
@@ -218,6 +228,9 @@ ipcMain.handle('tami:preguntar', async (_e, texto) => {
       onTexto: (todo) => enviar('tami:texto', todo),
     });
     if (r.mostrar) enviar('tami:mostrar', await armarFicha(r.mostrar));
+    // la malla visual (30/11): en el stand, el panel con los 9 semestres; en la ventana chica, la ficha con QR
+    if (r.visualMalla && STAND) enviar('tami:malla', await armarMalla(r.visualMalla));
+    else if (r.fichaSiNoHayPanel) enviar('tami:mostrar', await armarFicha(r.fichaSiNoHayPanel));
     if (r.accion === 'explicar') enviar('tami:explicar'); // «¿cómo funcionas?» → la presentación guiada
     if (r.accion === 'foto') enviar('tami:foto');         // «te voy a tomar una foto» → posa (app.js)
     if (r.accion === 'jurado') enviar('tami:jurado');     // «explica el proyecto al jurado» → láminas (app.js)

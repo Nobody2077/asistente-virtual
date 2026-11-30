@@ -612,7 +612,9 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
     frases.forEach((f) => onFrase(f.trim()));
     conv.historial.push({ role: 'user', content: `El estudiante dice: ${texto}`, texto });
     conv.historial.push({ role: 'assistant', content: deMalla.texto, texto: deMalla.texto });
-    return { texto: deMalla.texto, mostrar: deMalla.mostrarFicha ? mostrarCarrera(sistemas()) : null, datos: [], malla: true };
+    // visualMalla: el panel de la malla (main.js → app.js). Sin modo stand no hay lugar para el panel: ahí va la ficha.
+    return { texto: deMalla.texto, mostrar: null, datos: [], malla: true, visualMalla: deMalla.visual || null,
+      fichaSiNoHayPanel: deMalla.visual?.vista === 'todo' ? mostrarCarrera(sistemas()) : null };
   }
   conv.malla = {}; // cambió de tema: «sí» ya no significa «cuéntame el siguiente semestre»
   if (PIDE_JURADO.test(texto)) return fija(INTRO_JURADO, { accion: 'jurado' });

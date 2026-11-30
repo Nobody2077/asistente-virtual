@@ -5,7 +5,10 @@
 // lo confunde: mezcla semestres o inventa materias que suenan bien. Aquí el código busca en
 // cerebro/malla_sistemas.json y arma la frase; el modelo nunca ve la lista completa.
 //
-// responderMalla(texto, estado) devuelve { texto, mostrarFicha? } o null (no era una pregunta de la malla).
+// responderMalla(texto, estado) devuelve { texto, visual? } o null (no era una pregunta de la malla).
+//   visual = lo que se enciende en el panel de la malla (app.js · mostrarMalla):
+//     { vista: 'semestre', semestre: n }        → ese semestre en grande (y el mapa de los 9 arriba)
+//     { vista: 'todo', resaltar: [códigos] }    → los 9 semestres; las materias de la respuesta brillan
 //   estado = un objeto de la conversación (conv.malla) para entender «¿y el siguiente?» o «sí» después de
 //   «¿Te cuento el segundo?».
 //
@@ -146,7 +149,7 @@ function semestre(n, estado) {
   estado.ultimo = n;
   estado.ofrece = n < 9 ? n + 1 : null;
   if (estado.ofrece) texto += ` ¿Te cuento el ${ORDINAL_SOLO[n + 1]}?`;
-  return { texto };
+  return { texto, visual: { vista: 'semestre', semestre: n } };
 }
 
 function temas(s) {
@@ -177,7 +180,8 @@ function dondeTema(s) {
     texto += `${texto ? ' Y si' : 'Sí: si'} eliges la mención de ${MALLA.menciones[mencion]}, en octavo y noveno ` +
       `semestre profundizas con materias como ${enLista(ejemplos)}.`;
   }
-  return { texto };
+  const resaltar = [...codigos, ...(mencion ? deMencion(mencion).map((x) => x.codigo) : [])];
+  return { texto, visual: { vista: 'todo', resaltar } };
 }
 
 function mencion(s) {
@@ -193,7 +197,8 @@ function mencion(s) {
   });
   let texto = `En octavo y noveno semestre, ${partes.join('; y ')}.`; // «;» separa las menciones (sus nombres ya llevan «y»)
   if (claves.length === 2) texto += ' Eliges una, sin cerrarte a la otra.';
-  return { texto: texto[0].toUpperCase() + texto.slice(1) };
+  const resaltar = claves.flatMap((k) => deMencion(k).map((x) => x.codigo));
+  return { texto: texto[0].toUpperCase() + texto.slice(1), visual: { vista: 'todo', resaltar } };
 }
 
 const MICROCREDENCIALES = () => `Las microcredenciales son medallas digitales que certifican habilidades reales ` +
@@ -204,8 +209,8 @@ const DOBLE_TITULACION = () => 'Sí: la carrera tiene doble titulación con la U
 const RESUMEN = () => 'La malla tiene nueve semestres en tres niveles: el básico, del primero al tercero; el ' +
   'intermedio, cuarto y quinto; y el avanzado, del sexto al noveno. En cada semestre haces un Proyecto Integrador ' +
   'con desafíos reales, en octavo la Práctica Profesional y en noveno el Taller de Grado. En primer semestre, por ' +
-  'ejemplo, arrancas con Programación Fundamental y Fundamentos de Bases de Datos. Te dejo la ficha en pantalla: ' +
-  'su código QR lleva a la malla completa. ¿De qué semestre quieres que te cuente?';
+  'ejemplo, arrancas con Programación Fundamental y Fundamentos de Bases de Datos. Mírala aquí, a mi lado: con el ' +
+  'código QR te la llevas en tu celular. ¿De qué semestre quieres que te cuente?';
 
 const PIDE_MICRO = /micro ?credencial|medallas? digital|insignias?|certificaci[oó]n(es)? (de habilidades|intermedias?)|certificados? (antes de|durante)/i;
 const PIDE_DOBLE = /doble titula|mondrag[oó]n|dos t[ií]tulos|t[ií]tulo (de|en) m[eé]xico|t[ií]tulo internacional/i;
@@ -244,7 +249,7 @@ function responderMalla(texto, estado = {}) {
     const primero = a === 5 ? 8 : a * 2 - 1; // el último año: octavo y noveno (son 9 semestres)
     const r = semestre(primero, estado);
     const nombreAnio = a === 5 ? 'último' : ORDINAL[a];
-    return { texto: `El ${nombreAnio} año son los semestres ${ORDINAL_SOLO[primero]} y ${ORDINAL_SOLO[primero + 1]}. ${r.texto}` };
+    return { texto: `El ${nombreAnio} año son los semestres ${ORDINAL_SOLO[primero]} y ${ORDINAL_SOLO[primero + 1]}. ${r.texto}`, visual: r.visual };
   }
 
   if (PIDE_MENCION.test(s) && MATERIAS_DE.test(s)) return mencion(s);
@@ -257,7 +262,8 @@ function responderMalla(texto, estado = {}) {
       const ms = cercanas.map((c) => MATERIA.get(c));
       texto += ` Lo más cercano es ${enLista(ms.map((m) => `${paraDecir(m)}, en ${ORDINAL[m.semestre]} semestre`))}.`;
     }
-    return { texto: `${texto} Si es importante para ti, en Admisiones te lo confirman.` };
+    return { texto: `${texto} Si es importante para ti, en Admisiones te lo confirman.`,
+      visual: cercanas ? { vista: 'todo', resaltar: cercanas } : null };
   }
   if (PREGUNTA_TEMA.test(s) && !PIDE_MALLA.test(s)) {
     const r = dondeTema(s);
@@ -266,7 +272,7 @@ function responderMalla(texto, estado = {}) {
   if (PIDE_MALLA.test(s)) {
     estado.esperaSemestre = true;
     estado.ofrece = 1;
-    return { texto: RESUMEN(), mostrarFicha: true };
+    return { texto: RESUMEN(), visual: { vista: 'todo', resaltar: [] } };
   }
   return null;
 }
