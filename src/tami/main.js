@@ -226,11 +226,12 @@ ipcMain.handle('tami:preguntar', async (_e, texto) => {
       signal: control.signal,
       onFrase: (frase, info) => enviar('tami:frase', { frase, muletilla: Boolean(info?.muletilla) }),
       onTexto: (todo) => enviar('tami:texto', todo),
+      // la malla visual (30/11): en el stand, el panel con los 9 semestres (llega antes que las frases)
+      onMalla: async (visual) => { if (STAND) enviar('tami:malla', await armarMalla(visual)); },
     });
     if (r.mostrar) enviar('tami:mostrar', await armarFicha(r.mostrar));
-    // la malla visual (30/11): en el stand, el panel con los 9 semestres; en la ventana chica, la ficha con QR
-    if (r.visualMalla && STAND) enviar('tami:malla', await armarMalla(r.visualMalla));
-    else if (r.fichaSiNoHayPanel) enviar('tami:mostrar', await armarFicha(r.fichaSiNoHayPanel));
+    // en la ventana chica no hay lugar para el panel: ahí va la ficha con QR
+    if (!STAND && r.fichaSiNoHayPanel) enviar('tami:mostrar', await armarFicha(r.fichaSiNoHayPanel));
     if (r.accion === 'explicar') enviar('tami:explicar'); // «¿cómo funcionas?» → la presentación guiada
     if (r.accion === 'foto') enviar('tami:foto');         // «te voy a tomar una foto» → posa (app.js)
     if (r.accion === 'jurado') enviar('tami:jurado');     // «explica el proyecto al jurado» → láminas (app.js)

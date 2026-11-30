@@ -582,7 +582,7 @@ async function calentar() {
  *   onTexto(todo)    el texto acumulado hasta ahora (para los subtítulos)
  * Devuelve { texto, mostrar, datos } — mostrar: lo que pidió poner en pantalla (o null).
  */
-async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, signal = new AbortController().signal } = {}) {
+async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, onMalla = () => {}, signal = new AbortController().signal } = {}) {
   await cargarCatalogo();
   texto = String(texto).trim().slice(0, 600);
 
@@ -607,6 +607,8 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
   conv.malla = conv.malla || {};
   const deMalla = responderMalla(texto, conv.malla);
   if (deMalla) {
+    // el panel ANTES que la voz: así la 1.ª frase ya sale en la franja de subtítulos (no en el globo sobre la cara)
+    if (deMalla.visual) await onMalla(deMalla.visual);
     // frase por frase, como el modelo: la voz empieza a hablar ya (una lista de semestre dura ~20 s)
     const frases = deMalla.texto.match(/[^.?!]+[.?!]+/g) || [deMalla.texto];
     frases.forEach((f) => onFrase(f.trim()));

@@ -104,7 +104,12 @@ function caraPara(frase) {
 // subtítulos de una película). Si la voz falla, voz.js avisa igual y el texto aparece sin audio.
 let dicho = '';                        // lo que ya dijo en esta respuesta (se vacía con cada pregunta o invitación)
 const alSonarFrase = (frase, g = null, subtitulo = true) => () => {
-  if (subtitulo) { dicho = dicho ? `${dicho} ${frase}` : frase; mostrarBurbuja(dicho); }
+  if (subtitulo) {
+    dicho = dicho ? `${dicho} ${frase}` : frase;
+    // con la malla o las láminas, el subtítulo es una franja chica: solo la frase que suena (como en la tele)
+    const franja = STAND && document.body.matches('.con-malla, .con-jurado');
+    mostrarBurbuja(franja ? frase : dicho);
+  }
   avatar.emocion(...caraPara(frase));
   if (g) { avatar.gesto(g); proximoExplicar = Date.now() + 3000; }
 };
