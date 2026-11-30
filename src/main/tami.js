@@ -22,6 +22,8 @@ const CFG_MOTOR = LLM_URL ? { customUrl: LLM_URL } : {};
 const URL_MOTOR = (LLM_URL || llm.PROVIDERS[MOTOR].url).replace(/\/+$/, '');
 const MODELO = process.env.TAMI_MODELO || (MOTOR === 'lmstudio' ? 'qwen/qwen3.5-9b' : 'qwen3.5-9b');
 const SEDE_FERIA = process.env.TAMI_SEDE || 'El Alto'; // dónde está el stand: «aquí» para Tami
+// cuántas frases dice como máximo una respuesta del modelo (0 = sin tope). Las fijas (malla, repetir…) no cuentan.
+const MAX_FRASES = Number.parseInt(process.env.TAMI_MAX_FRASES ?? '4', 10) || 0;
 // quiénes la hicieron: src/main/equipo.js (+ equipo_local.json, que no va a GitHub)
 const equipo = require('./equipo');
 const { frasePedida } = require('./repetir'); // «Tami, di: …» → lo dice tal cual (publicidad)
@@ -510,6 +512,15 @@ function paraVoz(texto) {
     .replace(/\p{Extended_Pictographic}/gu, '')
     // el modelo a veces dice «¿Cómo estás, muchacho?» aunque la regla lo prohíbe: no adivinamos el género
     .replace(/,?\s*\b(muchach|chic|amig|herman|hij|mij)[oa]s?\b(?=\s*[!?.,¡¿]|$)/giu, '')
+    // el 3B cita sus instrucciones en voz alta: «como dice la FICHA y los DATOS DE UNIFRANZ», «según los DATOS
+    // DE UNIFRANZ que tengo,» → se quita la cita (y si queda suelta, se dice como persona: «la información de Unifranz»)
+    // al inicio de la frase va con su coma: «Según la ficha, dura…» → «Dura…»
+    .replace(/(^|[.!?¡¿]\s*)(?:seg[uú]n|de acuerdo (?:con|a))\s+(?:(?:la|los|las|el|mis)\s+)?(?:datos de unifranz|ficha)(?:\s+(?:oficial(?:es)?|de unifranz|que tengo))*\s*,\s*(\p{L})/giu,
+      (_, antes, letra) => antes + letra.toUpperCase())
+    .replace(/,?\s*\b(?:como (?:lo )?(?:dice|dicen|indica|indican|muestra)|seg[uú]n|de acuerdo (?:con|a)|usando)\s+(?:(?:la|los|las|el|mis)\s+)?(?:datos de unifranz|ficha)(?:\s+(?:oficial(?:es)?|de unifranz|que tengo|(?:y|o)\s+(?:la|los)\s+(?:datos de unifranz|ficha)))*/giu, '')
+    .replace(/\b(?:(?:los|las|mis|unos)\s+)?DATOS DE UNIFRANZ\b/g, 'la información de Unifranz')
+    .replace(/\bFICHA\b/g, 'ficha')
+    .replace(/,\s*,/g, ',')
     .replace(/\s+/g, ' ')
     .replace(/\s*:\s*([.!?])/g, '$1')            // «te la muestro: .» (quedó así al quitar la etiqueta)
     .replace(/\s+([.,!?])/g, '$1')
@@ -664,7 +675,14 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
 
   let crudo = '';
   let dichoHasta = 0; // cuánto de paraVoz(crudo) ya se entregó como frase
+  let frasesDichas = 0;
+  // Tope de frases (30/11): el 3B a veces suelta 150-250 palabras (más de un minuto hablando). Al llegar a
+  // MAX_FRASES se CORTA el modelo (no solo la voz): así deja de gastar CPU y la siguiente pregunta no espera.
+  const cortar = new AbortController();
+  const alAbortar = () => cortar.abort();
+  signal.addEventListener('abort', alAbortar, { once: true });
   const entregarFrases = (final) => {
+    if (cortar.signal.aborted) return;
     const voz = paraVoz(crudo);
     const resto = voz.slice(dichoHasta);
     // una frase termina en . ! ? o … seguida de espacio (o el final, si ya terminó todo)
@@ -674,17 +692,34 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
     while ((m = re.exec(corte)) && m[0].trim()) {
       onFrase(m[0].trim());
       dichoHasta += m[0].length;
+      frasesDichas++;
       corte = voz.slice(dichoHasta);
       if (final) break;
+      if (MAX_FRASES && frasesDichas >= MAX_FRASES) { cortar.abort(); break; }
     }
   };
 
-  await llm.chat(MOTOR, CFG_MOTOR, { model: MODELO, messages }, (pieza) => {
-    crudo += pieza;
-    onTexto(paraVoz(crudo));
-    entregarFrases(false);
-  }, signal);
-  entregarFrases(true);
+  try {
+    await llm.chat(MOTOR, CFG_MOTOR, { model: MODELO, messages }, (pieza) => {
+      if (cortar.signal.aborted) return;
+      crudo += pieza;
+      // subtítulos: solo hasta donde ya va (si se corta, no debe quedar escrito lo que no dijo)
+      onTexto(paraVoz(crudo));
+      entregarFrases(false);
+    }, cortar.signal);
+  } catch (err) {
+    if (signal.aborted || !cortar.signal.aborted) throw err; // abortó el estudiante, o fue otro error
+  } finally {
+    signal.removeEventListener('abort', alAbortar);
+  }
+  const cortado = cortar.signal.aborted && !signal.aborted;
+  if (cortado) {
+    // lo dicho = las MAX_FRASES; la etiqueta [MOSTRAR] (va al final) se pierde, pero mostrarPorPedido la cubre
+    crudo = paraVoz(crudo).slice(0, dichoHasta);
+    onTexto(crudo.trim());
+  } else {
+    entregarFrases(true);
+  }
 
   // lo que pidió mostrar, salvo que ya esté en pantalla desde antes (no marear con la misma página)
   conv.mostrados ??= new Set();
