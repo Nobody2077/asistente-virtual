@@ -298,8 +298,9 @@ function pararExplicacion() {
 
 window.cerebro.alExplicar(() => explicarme());
 
-// --- PRESENTACIÓN PARA EL JURADO (F7 · «explica el proyecto al jurado», 25/11) --------------------------
-// Unos 2-3 minutos: problema → objetivo → cómo aprendió → cómo responde → equipo → resultados → próximos pasos.
+// --- PRESENTACIÓN PARA EL PÚBLICO (F7 · «preséntate al público», «explica el proyecto…»; 25/11, reescrita 30/11) ---
+// Unos 2 minutos: saludo → cómo aprendió → cómo responde → equipo → la carrera → menciones → microcredenciales → preguntas.
+// (Las funciones se siguen llamando «jurado» por dentro: era su primer público, en la feria del 25/11.)
 // Todo en SU pantalla: láminas en el panel de al lado (#jurado) y, en las técnicas, las demos animadas.
 // Los números son los mismos del guion de «Así funciona Tami»: nada inventado. Comparte el estado «explicando»
 // con la otra presentación: si alguien le habla en medio, se detiene y lo atiende (pararExplicacion).
@@ -317,37 +318,39 @@ async function presentarJurado() {
   cerrarFicha();
   demo.ocultar();
   document.body.classList.add('con-jurado', 'con-explica'); // con-explica: en vertical la burbuja sube (tami.css)
-  const { equipo = [], atendidos = 0 } = await window.cerebro.juradoDatos().catch(() => ({}));
+  const { equipo = [] } = await window.cerebro.juradoDatos().catch(() => ({}));
+  const nombres = equipo.map(({ nombre }) => nombre);
+  const enFrase = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}, ` : (nombres[0] ? `${nombres[0]}, ` : '');
   const h = new Date().getHours();
   const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  // 30/11: PÚBLICO ABIERTO (antes era para el jurado de la feria). Mitad Tami (en simple, sin tanto número técnico),
+  // mitad la carrera (malla 2026: cerebro/malla_sistemas.json). Equipo solo con nombres. Todo verificado: nada inventado.
   const LAMINAS = [
-    { titulo: 'Tami, orientadora virtual', puntos: ['Conversa con voz y un avatar en 3D', 'Ingeniería de Sistemas e Innovación Digital', 'Unifranz · Feria El Alto 2026'],
-      voz: `${saludo}, estimado jurado. Soy Tami, una orientadora virtual que conversa con voz y tiene un avatar en tres dimensiones. Me crearon estudiantes de Ingeniería de Sistemas e Innovación Digital de Unifranz. Les presento el proyecto en un par de minutos.` },
-    { titulo: 'El problema', puntos: ['El postulante llega con muchas dudas', 'Un folleto no responde preguntas', 'En una feria, el personal no alcanza para todos'],
-      voz: 'Primero, el problema. Un postulante llega a la feria con muchas dudas sobre la carrera. Un folleto no responde preguntas, y el personal no alcanza para atender a todos al mismo tiempo.' },
-    { titulo: 'El objetivo', puntos: ['Orientar a cada postulante sobre la carrera', 'Con voz, en tiempo real y sin internet', 'Solo con información oficial de Unifranz'],
-      voz: 'Nuestro objetivo fue crear una orientadora que atienda a cada postulante con voz, en tiempo real y sin internet, respondiendo solo con información oficial de Unifranz.' },
+    { titulo: 'Hola, soy Tami', puntos: ['Orientadora virtual de Ingeniería de Sistemas e Innovación Digital', 'Converso con voz y tengo un avatar en 3D', 'Funciono sin internet'],
+      voz: `${saludo} a todos. Soy Tami, la orientadora virtual de Ingeniería de Sistemas e Innovación Digital de Unifranz. Converso con voz, tengo un avatar en tres dimensiones y funciono sin internet. En un par de minutos les cuento cómo funciono y qué se aprende en esta carrera.` },
     { demo: 'memoria',
-      voz: 'Para aprender, recolectamos la página web de Unifranz: 95 páginas y 440 noticias. Limpiamos el texto, lo partimos en 8093 pedacitos, y cada uno se convirtió en un vector de 384 números que representa su significado.' },
+      voz: 'Para aprender, leí la página web oficial de Unifranz y la guardé en mi memoria, partida en miles de pedacitos. Por eso respondo con información oficial, y no invento.' },
     { demo: 'camino',
-      voz: 'Cuando alguien me habla, Whisper convierte su voz en texto. Busco los pedazos más cercanos a su pregunta, y mi cerebro, el modelo Qwen, escribe la respuesta con esos datos. Kokoro me da la voz. Todo corre en esta computadora, sin internet y sin pagar servicios externos.' },
-    { titulo: 'El equipo', puntos: equipo.map(({ nombre, aporte }) => (aporte ? `${nombre}: ${aporte}` : nombre)),
-      voz: 'Este es el equipo. ' + equipo.map(({ nombre, aporte }) => (aporte ? `${nombre} ${aporte}.` : `${nombre}.`)).join(' ') },
-    { titulo: 'Resultados', puntos: ['Empieza a responder en unos 3 segundos', 'Probada con 46 preguntas de visitantes imaginarios, con trampas incluidas',
-        ...(atendidos > 0 ? [`Hoy ya conversó con ${atendidos} ${atendidos === 1 ? 'visitante' : 'visitantes'}`] : [])],
-      voz: 'Los resultados: empiezo a responder en unos tres segundos. Antes de la feria me probaron con 46 preguntas de visitantes imaginarios, incluso preguntas trampa, para revisar que no invente nada.' +
-        (atendidos > 0 ? ` Y hoy ya conversé con ${atendidos} ${atendidos === 1 ? 'visitante' : 'visitantes'}.` : '') },
-    { titulo: 'Próximos pasos', puntos: ['Una versión en memoria USB para laptops sencillas', 'Cargar la malla curricular completa'],
-      voz: 'Como próximos pasos, queremos una versión que funcione desde una memoria USB en laptops sencillas, y cargar la malla curricular completa. Muchas gracias por su atención. Ahora pueden hacerme cualquier pregunta.' },
+      voz: 'Cuando me hablas, un modelo convierte tu voz en texto. Busco en mi memoria lo que tiene que ver con tu pregunta, y mi cerebro, un modelo de lenguaje, escribe la respuesta. Otro modelo me da la voz. Todo pasa aquí mismo, en esta computadora.' },
+    { titulo: 'Me crearon', puntos: [...nombres, 'Estudiantes de Ingeniería de Sistemas e Innovación Digital'],
+      voz: `Me crearon ${enFrase}estudiantes de Ingeniería de Sistemas e Innovación Digital. Yo soy un ejemplo de lo que tú también puedes crear en esta carrera.` },
+    { titulo: 'Ingeniería de Sistemas e Innovación Digital', puntos: ['4 años y medio · 9 semestres', 'Un Proyecto Integrador en cada semestre', 'Doble titulación con la Universidad de Mondragón México'],
+      voz: 'Ahora, la carrera. Ingeniería de Sistemas e Innovación Digital dura cuatro años y medio, en nueve semestres. Desde el primer semestre aprendes haciendo, con un Proyecto Integrador en cada semestre. Y tiene doble titulación con la Universidad de Mondragón, de México.' },
+    { titulo: 'Dos menciones para especializarte', puntos: ['Inteligencia Artificial y Ciencia de Datos', 'Ciberseguridad y Blockchain', 'En octavo y noveno semestre'],
+      voz: 'En octavo y noveno semestre eliges una mención. Inteligencia Artificial y Ciencia de Datos, con materias como Aprendizaje Profundo y Procesamiento del Lenguaje Natural, que es justo lo que me hace funcionar a mí. O Ciberseguridad y Blockchain, con materias como Smart Contracts y Forense Digital.' },
+    { titulo: 'Te gradúas con experiencia', puntos: ['6 microcredenciales: medallas digitales de habilidades', 'Videojuegos, Animación 3D y Realidad Aumentada', 'Práctica Profesional en octavo semestre'],
+      voz: 'Durante la carrera ganas seis microcredenciales, medallas digitales que certifican tus habilidades antes de graduarte. Llevas materias como Videojuegos, Animación 3D y Realidad Aumentada. Y en octavo semestre haces tu Práctica Profesional.' },
+    { titulo: '¡Pregúntame!', puntos: ['¿Qué llevo en primer semestre?', '¿Hay videojuegos en la carrera?', '¿Tiene doble titulación?'],
+      voz: 'Muchas gracias por escucharme. Ahora es tu turno: pregúntame lo que quieras, por ejemplo, qué materias llevas en primer semestre. Puedes hablarme por el micrófono o escribirme.' },
   ];
   try {
     for (const [i, l] of LAMINAS.entries()) {
       if (!explicando) break;
       if (l.demo) { document.body.classList.remove('con-lamina'); demo.mostrar(l.demo, 120_000); }
-      else { demo.ocultar(); lamina(`Para el jurado · ${i + 1}/${LAMINAS.length}`, l.titulo, l.puntos); }
+      else { demo.ocultar(); lamina(`Tami · ${i + 1}/${LAMINAS.length}`, l.titulo, l.puntos); }
       avatar.mirar(-0.35, -0.1); // mira la lámina, como quien la presenta…
       avatar.gesto('presentar');
-      setTimeout(() => avatar.mirar(0, 0), 1600); // …y vuelve al jurado
+      setTimeout(() => avatar.mirar(0, 0), 1600); // …y vuelve al público
       dicho = ''; // subtítulos frase por frase, al ritmo de la voz
       ultimaActividad = Date.now();
       await decirYEsperar(l.voz);

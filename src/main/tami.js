@@ -41,8 +41,9 @@ const INTRO_EXPLICACION = '¡Con mucho gusto! Mira la pantalla: te muestro cómo
 // (25/11) «Explica el proyecto al jurado», «modo jurado» (o F7) → presentación para el jurado: problema, objetivo,
 // cómo funciona, equipo, resultados y próximos pasos, en láminas AL LADO de Tami (sin otra ventana). Va antes que
 // PIDE_EXPLICACION porque «explica el proyecto al jurado» también calzaría ahí.
-const PIDE_JURADO = /jurado|\bjueces\b|evaluador(es|as)?\b|modo presentaci[oó]n larga/i;
-const INTRO_JURADO = '¡Con mucho gusto! Les presento el proyecto. Miren aquí, a mi lado.';
+// 30/11: ahora es para PÚBLICO ABIERTO (mitad Tami, mitad la carrera): también «preséntate al público / a todos»
+const PIDE_JURADO = /jurado|\bjueces\b|evaluador(es|as)?\b|modo presentaci[oó]n( larga)?|pres[eé]nta(te|nos)? (a todos|al p[uú]blico|ante el p[uú]blico)|presentaci[oó]n (para|al) p[uú]blico/i;
+const INTRO_JURADO = '¡Con mucho gusto! Les cuento quién soy y qué se aprende en la carrera. Miren aquí, a mi lado.';
 // «¿Quién te hizo?» también va FIJO: el modelo acortaba o cambiaba los apellidos («Brayan Quispe Quispe»)
 const PIDE_CREADOR = /qui[eé]n(es)? te (hizo|hicieron|cre[oó]|crearon|program[oó]|programaron|desarroll)|qui[eé]n(es)? (es|son) tus? (creador|creadores|autor|autores|papás?)/i;
 const RESPUESTA_CREADOR = `Me crearon ${equipo.enFrase}, estudiantes de Unifranz, ` +
