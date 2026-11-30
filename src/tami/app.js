@@ -166,7 +166,106 @@ async function cerrarFicha() {
   if (!fichaAbierta) window.cerebro.ficha(false);
 }
 
-window.cerebro.alMostrar((f) => mostrarFicha(f));
+window.cerebro.alMostrar((f) => { cerrarMalla(); mostrarFicha(f); });
+
+// --- la malla curricular visual (30/11) ---------------------------------------------------------------
+// Llega de main.js cuando Tami responde algo de la malla (src/main/malla.js decide QUÉ encender):
+//   vista 'semestre' → mapa de los 9 arriba + las materias de ese semestre en grande
+//   vista 'todo'     → los 9 semestres en columnas; las materias de la respuesta brillan
+const MALLA_DURA = 75_000;
+const ORD = ['', '1.er', '2.º', '3.er', '4.º', '5.º', '6.º', '7.º', '8.º', '9.º'];
+let cerrarMallaLuego = null;
+const nivelDe = (niveles, n) => niveles.find((x) => x.semestres.includes(n))?.nombre ?? '';
+
+function tarjeta(m, menciones) {
+  const el = document.createElement('div');
+  el.className = 'm-card';
+  const electiva = m.nombre.match(/^Electiva ([IVX]+) \((.+)\)$/);
+  el.textContent = electiva ? electiva[2] : m.nombre;
+  if (electiva) el.append(Object.assign(document.createElement('span'), { className: 'tag', textContent: `Electiva ${electiva[1]}` }));
+  if (/^PI[NF]-/.test(m.codigo)) el.classList.add('integrador');
+  if (m.mencion === 'IA') el.classList.add('ia');
+  if (m.mencion === 'CIBER') el.classList.add('ciber');
+  el.dataset.codigo = m.codigo;
+  el.title = menciones[m.mencion] || '';
+  return el;
+}
+
+function mostrarMalla(d) {
+  if (explicando) return; // en medio de una presentación no se cruza
+  demo.ocultar();
+  cerrarFicha();
+  const panel = $('malla');
+  const cuerpo = $('malla-cuerpo');
+  $('malla-qr').innerHTML = d.qr; // SVG armado en main.js (librería qrcode), no viene del estudiante
+  panel.classList.toggle('vista-todo', d.vista === 'todo');
+  panel.classList.toggle('vista-semestre', d.vista === 'semestre');
+  const resaltar = new Set(d.resaltar || []);
+  panel.classList.toggle('resaltando', d.vista === 'todo' && resaltar.size > 0);
+
+  if (d.vista === 'semestre') {
+    const n = d.semestre;
+    $('malla-paso').textContent = `Malla curricular 2026 · nivel ${nivelDe(d.niveles, n)}`;
+    $('malla-titulo').textContent = `${ORD[n]} semestre`;
+    $('malla-mapa').replaceChildren(...Array.from({ length: 9 }, (_, i) => {
+      const b = document.createElement('div');
+      b.className = `m-mapa${i + 1 === n ? ' actual' : ''}`;
+      b.textContent = i + 1;
+      b.append(Object.assign(document.createElement('small'), { textContent: nivelDe(d.niveles, i + 1) }));
+      return b;
+    }));
+    const del = d.materias.filter((m) => m.semestre === n);
+    const grupos = [
+      ['Materias', del.filter((m) => !m.mencion)],
+      [`Mención ${d.menciones.IA}`, del.filter((m) => m.mencion === 'IA')],
+      [`Mención ${d.menciones.CIBER}`, del.filter((m) => m.mencion === 'CIBER')],
+    ].filter(([, lista]) => lista.length);
+    let k = 0;
+    cuerpo.replaceChildren(...grupos.map(([titulo, lista]) => {
+      const g = document.createElement('div');
+      g.className = 'm-grupo';
+      if (grupos.length > 1) g.append(Object.assign(document.createElement('h4'), { textContent: titulo }));
+      const cont = Object.assign(document.createElement('div'), { className: 'm-lista' });
+      cont.append(...lista.map((m) => { const t = tarjeta(m, d.menciones); t.style.animationDelay = `${(k++) * 0.12}s`; return t; }));
+      g.append(cont);
+      return g;
+    }));
+  } else {
+    $('malla-paso').textContent = 'Malla curricular 2026 · 9 semestres';
+    $('malla-titulo').textContent = 'Ingeniería de Sistemas e Innovación Digital';
+    cuerpo.replaceChildren(...Array.from({ length: 9 }, (_, i) => {
+      const n = i + 1;
+      const col = document.createElement('div');
+      col.className = 'm-col';
+      col.style.animationDelay = `${i * 0.08}s`;
+      const h = document.createElement('h3');
+      h.textContent = n;
+      h.append(Object.assign(document.createElement('small'), { textContent: nivelDe(d.niveles, n) }));
+      // orden: comunes → mención IA → mención Ciber → Proyecto Integrador (siempre al pie de la columna)
+      const peso = (m) => (/^PI[NF]-/.test(m.codigo) ? 3 : m.mencion === 'CIBER' ? 2 : m.mencion === 'IA' ? 1 : 0);
+      const delSem = d.materias.filter((m) => m.semestre === n).sort((a, b) => peso(a) - peso(b));
+      col.append(h, ...delSem.map((m) => {
+        const t = tarjeta(m, d.menciones);
+        if (resaltar.has(m.codigo)) t.classList.add('brilla');
+        return t;
+      }));
+      return col;
+    }));
+  }
+  document.body.classList.add('con-malla');
+  avatar.mirar(-0.35, -0.1); // la mira de reojo, como quien la presenta
+  avatar.gesto('presentar');
+  setTimeout(() => avatar.mirar(0, 0), 1800);
+  clearTimeout(cerrarMallaLuego);
+  cerrarMallaLuego = setTimeout(cerrarMalla, MALLA_DURA);
+}
+
+function cerrarMalla() {
+  clearTimeout(cerrarMallaLuego);
+  document.body.classList.remove('con-malla');
+}
+
+window.cerebro.alMalla?.((d) => mostrarMalla(d));
 $('ficha-cerrar').addEventListener('click', cerrarFicha);
 let yaInvito = false;
 function alEstado({ listo, error }) {
@@ -219,7 +318,7 @@ async function invitar() {
 
 async function despedirse() {
   enCharla = false;
-  cerrarFicha(); // el siguiente estudiante empieza sin la ficha del anterior
+  cerrarFicha(); cerrarMalla(); // el siguiente estudiante empieza sin la ficha del anterior
   const frase = await window.cerebro.reiniciar();
   dicho = '';
   voz.decir(frase, alSonarFrase(frase));
@@ -264,7 +363,7 @@ async function explicarme() {
   if (explicando) return;
   explicando = true;
   enCharla = true;
-  cerrarFicha();
+  cerrarFicha(); cerrarMalla();
   demo.ocultar();
   document.body.classList.add('con-explica'); // en vertical la presentación va abajo: los subtítulos suben (tami.css)
   avatar.gesto('presentar');
@@ -298,8 +397,9 @@ function pararExplicacion() {
 
 window.cerebro.alExplicar(() => explicarme());
 
-// --- PRESENTACIÓN PARA EL JURADO (F7 · «explica el proyecto al jurado», 25/11) --------------------------
-// Unos 2-3 minutos: problema → objetivo → cómo aprendió → cómo responde → equipo → resultados → próximos pasos.
+// --- PRESENTACIÓN PARA EL PÚBLICO (F7 · «preséntate al público», «explica el proyecto…»; 25/11, reescrita 30/11) ---
+// Unos 2 minutos: saludo → cómo aprendió → cómo responde → equipo → la carrera → menciones → microcredenciales → preguntas.
+// (Las funciones se siguen llamando «jurado» por dentro: era su primer público, en la feria del 25/11.)
 // Todo en SU pantalla: láminas en el panel de al lado (#jurado) y, en las técnicas, las demos animadas.
 // Los números son los mismos del guion de «Así funciona Tami»: nada inventado. Comparte el estado «explicando»
 // con la otra presentación: si alguien le habla en medio, se detiene y lo atiende (pararExplicacion).
@@ -314,40 +414,42 @@ async function presentarJurado() {
   explicando = true;
   enCharla = true;
   voz.callar();
-  cerrarFicha();
+  cerrarFicha(); cerrarMalla();
   demo.ocultar();
   document.body.classList.add('con-jurado', 'con-explica'); // con-explica: en vertical la burbuja sube (tami.css)
-  const { equipo = [], atendidos = 0 } = await window.cerebro.juradoDatos().catch(() => ({}));
+  const { equipo = [] } = await window.cerebro.juradoDatos().catch(() => ({}));
+  const nombres = equipo.map(({ nombre }) => nombre);
+  const enFrase = nombres.length > 1 ? `${nombres.slice(0, -1).join(', ')} y ${nombres.at(-1)}, ` : (nombres[0] ? `${nombres[0]}, ` : '');
   const h = new Date().getHours();
   const saludo = h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches';
+  // 30/11: PÚBLICO ABIERTO (antes era para el jurado de la feria). Mitad Tami (en simple, sin tanto número técnico),
+  // mitad la carrera (malla 2026: cerebro/malla_sistemas.json). Equipo solo con nombres. Todo verificado: nada inventado.
   const LAMINAS = [
-    { titulo: 'Tami, orientadora virtual', puntos: ['Conversa con voz y un avatar en 3D', 'Ingeniería de Sistemas e Innovación Digital', 'Unifranz · Feria El Alto 2026'],
-      voz: `${saludo}, estimado jurado. Soy Tami, una orientadora virtual que conversa con voz y tiene un avatar en tres dimensiones. Me crearon estudiantes de Ingeniería de Sistemas e Innovación Digital de Unifranz. Les presento el proyecto en un par de minutos.` },
-    { titulo: 'El problema', puntos: ['El postulante llega con muchas dudas', 'Un folleto no responde preguntas', 'En una feria, el personal no alcanza para todos'],
-      voz: 'Primero, el problema. Un postulante llega a la feria con muchas dudas sobre la carrera. Un folleto no responde preguntas, y el personal no alcanza para atender a todos al mismo tiempo.' },
-    { titulo: 'El objetivo', puntos: ['Orientar a cada postulante sobre la carrera', 'Con voz, en tiempo real y sin internet', 'Solo con información oficial de Unifranz'],
-      voz: 'Nuestro objetivo fue crear una orientadora que atienda a cada postulante con voz, en tiempo real y sin internet, respondiendo solo con información oficial de Unifranz.' },
+    { titulo: 'Hola, soy Tami', puntos: ['Orientadora virtual de Ingeniería de Sistemas e Innovación Digital', 'Converso con voz y tengo un avatar en 3D', 'Funciono sin internet'],
+      voz: `${saludo} a todos. Soy Tami, la orientadora virtual de Ingeniería de Sistemas e Innovación Digital de Unifranz. Converso con voz, tengo un avatar en tres dimensiones y funciono sin internet. En un par de minutos les cuento cómo funciono y qué se aprende en esta carrera.` },
     { demo: 'memoria',
-      voz: 'Para aprender, recolectamos la página web de Unifranz: 95 páginas y 440 noticias. Limpiamos el texto, lo partimos en 8093 pedacitos, y cada uno se convirtió en un vector de 384 números que representa su significado.' },
+      voz: 'Para aprender, leí la página web oficial de Unifranz y la guardé en mi memoria, partida en miles de pedacitos. Por eso respondo con información oficial, y no invento.' },
     { demo: 'camino',
-      voz: 'Cuando alguien me habla, Whisper convierte su voz en texto. Busco los pedazos más cercanos a su pregunta, y mi cerebro, el modelo Qwen, escribe la respuesta con esos datos. Kokoro me da la voz. Todo corre en esta computadora, sin internet y sin pagar servicios externos.' },
-    { titulo: 'El equipo', puntos: equipo.map(({ nombre, aporte }) => (aporte ? `${nombre}: ${aporte}` : nombre)),
-      voz: 'Este es el equipo. ' + equipo.map(({ nombre, aporte }) => (aporte ? `${nombre} ${aporte}.` : `${nombre}.`)).join(' ') },
-    { titulo: 'Resultados', puntos: ['Empieza a responder en unos 3 segundos', 'Probada con 46 preguntas de visitantes imaginarios, con trampas incluidas',
-        ...(atendidos > 0 ? [`Hoy ya conversó con ${atendidos} ${atendidos === 1 ? 'visitante' : 'visitantes'}`] : [])],
-      voz: 'Los resultados: empiezo a responder en unos tres segundos. Antes de la feria me probaron con 46 preguntas de visitantes imaginarios, incluso preguntas trampa, para revisar que no invente nada.' +
-        (atendidos > 0 ? ` Y hoy ya conversé con ${atendidos} ${atendidos === 1 ? 'visitante' : 'visitantes'}.` : '') },
-    { titulo: 'Próximos pasos', puntos: ['Una versión en memoria USB para laptops sencillas', 'Cargar la malla curricular completa'],
-      voz: 'Como próximos pasos, queremos una versión que funcione desde una memoria USB en laptops sencillas, y cargar la malla curricular completa. Muchas gracias por su atención. Ahora pueden hacerme cualquier pregunta.' },
+      voz: 'Cuando me hablas, un modelo convierte tu voz en texto. Busco en mi memoria lo que tiene que ver con tu pregunta, y mi cerebro, un modelo de lenguaje, escribe la respuesta. Otro modelo me da la voz. Todo pasa aquí mismo, en esta computadora.' },
+    { titulo: 'Me crearon', puntos: [...nombres, 'Estudiantes de Ingeniería de Sistemas e Innovación Digital'],
+      voz: `Me crearon ${enFrase}estudiantes de Ingeniería de Sistemas e Innovación Digital. Yo soy un ejemplo de lo que tú también puedes crear en esta carrera.` },
+    { titulo: 'Ingeniería de Sistemas e Innovación Digital', puntos: ['4 años y medio · 9 semestres', 'Un Proyecto Integrador en cada semestre', 'Doble titulación con la Universidad de Mondragón México'],
+      voz: 'Ahora, la carrera. Ingeniería de Sistemas e Innovación Digital dura cuatro años y medio, en nueve semestres. Desde el primer semestre aprendes haciendo, con un Proyecto Integrador en cada semestre. Y tiene doble titulación con la Universidad de Mondragón, de México.' },
+    { titulo: 'Dos menciones para especializarte', puntos: ['Inteligencia Artificial y Ciencia de Datos', 'Ciberseguridad y Blockchain', 'En octavo y noveno semestre'],
+      voz: 'En octavo y noveno semestre eliges una mención. Inteligencia Artificial y Ciencia de Datos, con materias como Aprendizaje Profundo y Procesamiento del Lenguaje Natural, que es justo lo que me hace funcionar a mí. O Ciberseguridad y Blockchain, con materias como Smart Contracts y Forense Digital.' },
+    { titulo: 'Te gradúas con experiencia', puntos: ['6 microcredenciales: medallas digitales de habilidades', 'Videojuegos, Animación 3D y Realidad Aumentada', 'Práctica Profesional en octavo semestre'],
+      voz: 'Durante la carrera ganas seis microcredenciales, medallas digitales que certifican tus habilidades antes de graduarte. Llevas materias como Videojuegos, Animación 3D y Realidad Aumentada. Y en octavo semestre haces tu Práctica Profesional.' },
+    { titulo: '¡Pregúntame!', puntos: ['¿Qué llevo en primer semestre?', '¿Hay videojuegos en la carrera?', '¿Tiene doble titulación?'],
+      voz: 'Muchas gracias por escucharme. Ahora es tu turno: pregúntame lo que quieras, por ejemplo, qué materias llevas en primer semestre. Puedes hablarme por el micrófono o escribirme.' },
   ];
   try {
     for (const [i, l] of LAMINAS.entries()) {
       if (!explicando) break;
       if (l.demo) { document.body.classList.remove('con-lamina'); demo.mostrar(l.demo, 120_000); }
-      else { demo.ocultar(); lamina(`Para el jurado · ${i + 1}/${LAMINAS.length}`, l.titulo, l.puntos); }
+      else { demo.ocultar(); lamina(`Tami · ${i + 1}/${LAMINAS.length}`, l.titulo, l.puntos); }
       avatar.mirar(-0.35, -0.1); // mira la lámina, como quien la presenta…
       avatar.gesto('presentar');
-      setTimeout(() => avatar.mirar(0, 0), 1600); // …y vuelve al jurado
+      setTimeout(() => avatar.mirar(0, 0), 1600); // …y vuelve al público
       dicho = ''; // subtítulos frase por frase, al ritmo de la voz
       ultimaActividad = Date.now();
       await decirYEsperar(l.voz);
@@ -375,7 +477,7 @@ async function modoFoto() {
   fotoActiva = true;
   for (let i = 0; i < 40 && voz.hablando; i++) await espera(150); // que termine de decir «¡a la cuenta de tres!»
   demo.ocultar();
-  cerrarFicha();
+  cerrarFicha(); cerrarMalla();
   document.body.classList.add("con-foto");
   avatar.mirar(0, 0);                 // mira a la cámara
   avatar.emocion("happy", 0.18);      // sonrisa (más alto, en este modelo cierra los ojos)
@@ -610,6 +712,7 @@ window.tamiPrueba = {
   foto: () => { modoFoto(); return 0; },
   gesto: (nombre) => { avatar.gesto(nombre); return 0; }, // para fotos de gestos en el stand
   jurado: () => { presentarJurado(); return 0; },
+  malla: (d) => { mostrarMalla(d); return 0; }, // para fotos: tamiPrueba.malla({ vista, semestre, resaltar, … })
   escuchar: async (ms) => { await empezarAEscuchar(); await new Promise((r) => setTimeout(r, ms)); await terminarDeEscuchar(); },
   estado: () => ({ hablando: voz.hablando, pensando, burbuja: burbujaTexto.textContent.slice(0, 60), gesto: avatar.haciendo().join(",") }),
 };

@@ -26,5 +26,6 @@ contextBridge.exposeInMainWorld('cerebro', {
   alDecirFrase: escuchar('tami:frase'),   // { frase, muletilla }
   alEscribir: escuchar('tami:texto'),     // el texto acumulado (subtítulos)
   alMostrar: escuchar('tami:mostrar'),    // { tipo, titulo, detalle, puntos, trabajo, qr (svg), contacto }
+  alMalla: escuchar('tami:malla'),        // { vista: semestre|todo, semestre, resaltar, materias, menciones, niveles, qr }
   alEstado: escuchar('tami:estado'),      // { listo, error }
 });

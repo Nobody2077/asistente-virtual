@@ -396,12 +396,13 @@ body.stand.vertical:not(.con-foto) #avatar {
   -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 54%, transparent 68%);
           mask-image: linear-gradient(to bottom, #000 0, #000 54%, transparent 68%);
 }
-body.stand.vertical.con-ficha #burbuja, body.stand.vertical.con-explica #burbuja {
+body.stand.vertical.con-ficha #burbuja, body.stand.vertical.con-explica #burbuja, body.stand.vertical.con-malla #burbuja {
   top: 2.5vh; bottom: auto; left: 4vw; right: 4vw; height: auto; max-height: 15vh;
   font-size: calc(var(--u) * 26); padding: calc(var(--u) * 14) calc(var(--u) * 22);
 }
-body.stand.vertical.con-ficha #burbuja.oculta, body.stand.vertical.con-explica #burbuja.oculta { transform: translateY(calc(var(--u) * -20)); }
-body.stand.vertical.con-explica #burbuja::after { display: none; }
+body.stand.vertical.con-ficha #burbuja.oculta, body.stand.vertical.con-explica #burbuja.oculta,
+body.stand.vertical.con-malla #burbuja.oculta { transform: translateY(calc(var(--u) * -20)); }
+body.stand.vertical.con-explica #burbuja::after, body.stand.vertical.con-malla #burbuja::after { display: none; }
 body.stand.vertical.con-explica #cartel { opacity: 0; }
 
 /* === PRESENTACIÓN PARA EL JURADO (F7 · «explica el proyecto al jurado», 25/11) ===========================
@@ -447,3 +448,88 @@ body.stand.vertical #jurado {
 }
 body.stand.vertical.con-lamina #jurado { transform: none; }
 body.stand.vertical #jurado-titulo { font-size: calc(var(--u) * 46); }
+
+/* === LA MALLA VISUAL (30/11) =========================================================================
+   Mismo lugar que las láminas, pero más ancho. Dos vistas:
+     .vista-todo      los 9 semestres en columnas; si la respuesta nombró materias, esas brillan y el resto se apaga
+     .vista-semestre  un mapa de los 9 arriba (el actual en naranja) y las materias de ESE semestre en grande
+   Colores: gris = materia común · naranja lleno = Proyecto Integrador · borde naranja = mención IA ·
+   borde blanco punteado = mención Ciberseguridad (siempre con leyenda: no depende solo del color). */
+#malla { display: none; }
+body.stand #malla {
+  display: flex; flex-direction: column; gap: calc(var(--u) * 10);
+  position: fixed; left: 3vw; top: 3vh; width: 62vw; max-height: 90vh; box-sizing: border-box;
+  padding: calc(var(--u) * 18) calc(var(--u) * 22); border-radius: calc(var(--u) * 24);
+  background: rgba(17, 17, 17, .88); color: #fff; backdrop-filter: blur(4px);
+  border-left: calc(var(--u) * 8) solid var(--naranja);
+  opacity: 0; pointer-events: none; transform: translateX(calc(var(--u) * -24)); transition: opacity .45s, transform .45s;
+  z-index: 3;
+}
+body.stand.con-malla #malla { opacity: 1; transform: none; pointer-events: auto; }
+.malla-cabeza { display: flex; justify-content: space-between; align-items: center; gap: calc(var(--u) * 14); }
+#malla-paso { margin: 0; color: var(--naranja); font-weight: 900; letter-spacing: .25em; font-size: calc(var(--u) * 13); text-transform: uppercase; }
+#malla-titulo { margin: calc(var(--u) * 2) 0 0; font-size: calc(var(--u) * 28); line-height: 1.05; font-weight: 900; }
+.malla-qr { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 3); flex: none; }
+#malla-qr { width: calc(var(--u) * 70); height: calc(var(--u) * 70); background: #fff; border-radius: calc(var(--u) * 6); padding: calc(var(--u) * 3); }
+#malla-qr svg { width: 100%; height: 100%; display: block; }
+.malla-qr span { font-size: calc(var(--u) * 11); font-weight: 700; color: #ddd; }
+
+/* mapa de los 9 semestres (solo en la vista de un semestre) */
+#malla-mapa { display: none; grid-template-columns: repeat(9, 1fr); gap: calc(var(--u) * 5); }
+#malla.vista-semestre #malla-mapa { display: grid; }
+.m-mapa {
+  border-radius: calc(var(--u) * 8); background: #2b2b2b; text-align: center; padding: calc(var(--u) * 5) 0;
+  font-weight: 900; font-size: calc(var(--u) * 17); color: #bbb; transition: background .3s, color .3s, transform .3s;
+}
+.m-mapa small { display: block; font-size: calc(var(--u) * 9); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .8; }
+.m-mapa.actual { background: var(--naranja); color: #fff; transform: translateY(calc(var(--u) * -3)); }
+
+#malla-cuerpo { min-height: 0; overflow: hidden; }
+/* vista de todo: 9 columnas */
+/* minmax(0, 1fr): sin esto, una palabra larga («Ciberseguridad») ensancha su columna y la 9 se sale del panel */
+#malla.vista-todo #malla-cuerpo { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: calc(var(--u) * 5); }
+.m-card { overflow-wrap: anywhere; hyphens: auto; }
+#malla.vista-todo { gap: calc(var(--u) * 7); }
+#malla.vista-todo .m-card { font-size: calc(var(--u) * 8.8); line-height: 1.13; padding: calc(var(--u) * 3) calc(var(--u) * 4); }
+.m-col { display: flex; flex-direction: column; gap: calc(var(--u) * 3); opacity: 0; animation: entraCol .45s ease forwards; }
+.m-col h3 {
+  margin: 0 0 calc(var(--u) * 2); text-align: center; font-size: calc(var(--u) * 15); font-weight: 900; color: var(--naranja);
+}
+.m-col h3 small { display: block; font-size: calc(var(--u) * 8); color: #aaa; letter-spacing: .05em; text-transform: uppercase; }
+@keyframes entraCol { from { opacity: 0; transform: translateY(calc(var(--u) * 10)); } to { opacity: 1; transform: none; } }
+.m-card {
+  background: #2b2b2b; border-radius: calc(var(--u) * 6); padding: calc(var(--u) * 4) calc(var(--u) * 5);
+  font-size: calc(var(--u) * 9.5); line-height: 1.2; font-weight: 600; border: calc(var(--u) * 1.5) solid transparent;
+  transition: opacity .35s, transform .35s, box-shadow .35s;
+}
+.m-card.integrador { background: var(--naranja); color: #fff; }
+.m-card.ia { border-color: var(--naranja); background: #3a2418; }
+.m-card.ciber { border: calc(var(--u) * 1.5) dashed #fff; background: #262626; }
+.m-card .tag { display: block; font-size: .8em; font-weight: 700; opacity: .7; }
+#malla.resaltando .m-card { opacity: .22; }
+#malla.resaltando .m-card.brilla {
+  opacity: 1; transform: scale(1.06); box-shadow: 0 0 0 calc(var(--u) * 2) #fff, 0 0 calc(var(--u) * 16) var(--naranja);
+}
+/* vista de un semestre: tarjetas grandes */
+#malla.vista-semestre #malla-cuerpo { display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
+.m-grupo h4 { margin: calc(var(--u) * 4) 0; font-size: calc(var(--u) * 14); color: var(--naranja); font-weight: 900; text-transform: uppercase; letter-spacing: .08em; }
+.m-grupo .m-lista { display: grid; grid-template-columns: repeat(2, 1fr); gap: calc(var(--u) * 7); }
+#malla.vista-semestre .m-card { font-size: calc(var(--u) * 17); padding: calc(var(--u) * 9) calc(var(--u) * 12); opacity: 0; animation: entraPunto .45s ease forwards; }
+#malla-leyenda { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 14); font-size: calc(var(--u) * 11); color: #ccc; }
+.ley::before {
+  content: ''; display: inline-block; width: calc(var(--u) * 12); height: calc(var(--u) * 12); margin-right: calc(var(--u) * 5);
+  vertical-align: -0.15em; border-radius: calc(var(--u) * 3);
+}
+.ley.integrador::before { background: var(--naranja); }
+.ley.ia::before { background: #3a2418; border: calc(var(--u) * 1.5) solid var(--naranja); }
+.ley.ciber::before { background: #262626; border: calc(var(--u) * 1.5) dashed #fff; }
+/* con la malla, los subtítulos suben arriba de Tami (como con las láminas) */
+body.stand.con-malla #cartel { opacity: 0; }
+body.stand.con-malla:not(.vertical) #burbuja {
+  position: absolute; left: calc(var(--u) * 18); right: calc(var(--u) * 18); width: auto; top: calc(var(--u) * 20);
+  transform: none; font-size: calc(var(--u) * 21); max-height: 34vh;
+}
+body.stand.con-malla:not(.vertical) #burbuja::after { display: none; }
+/* vertical: panel de abajo, a lo ancho */
+body.stand.vertical #malla { left: 3vw; width: 94vw; top: auto; bottom: 11vh; max-height: 60vh; transform: translateY(calc(var(--u) * 20)); }
+body.stand.vertical.con-malla #malla { transform: none; }

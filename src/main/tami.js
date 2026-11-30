@@ -22,8 +22,12 @@ const CFG_MOTOR = LLM_URL ? { customUrl: LLM_URL } : {};
 const URL_MOTOR = (LLM_URL || llm.PROVIDERS[MOTOR].url).replace(/\/+$/, '');
 const MODELO = process.env.TAMI_MODELO || (MOTOR === 'lmstudio' ? 'qwen/qwen3.5-9b' : 'qwen3.5-9b');
 const SEDE_FERIA = process.env.TAMI_SEDE || 'El Alto'; // dónde está el stand: «aquí» para Tami
+// cuántas frases dice como máximo una respuesta del modelo (0 = sin tope). Las fijas (malla, repetir…) no cuentan.
+const MAX_FRASES = Number.parseInt(process.env.TAMI_MAX_FRASES ?? '4', 10) || 0;
 // quiénes la hicieron: src/main/equipo.js (+ equipo_local.json, que no va a GitHub)
 const equipo = require('./equipo');
+const { frasePedida } = require('./repetir'); // «Tami, di: …» → lo dice tal cual (publicidad)
+const { responderMalla, pistaMalla, RESUMEN_FICHA } = require('./malla'); // materias por semestre, exactas (sin el modelo)
 // lo que responde a «¿quién te hizo?» (se puede cambiar con la variable TAMI_CREADOR)
 const CREADOR = process.env.TAMI_CREADOR
   || `te crearon ${equipo.enFrase}, estudiantes de Unifranz, como proyecto para ` +
@@ -37,8 +41,9 @@ const INTRO_EXPLICACION = '¡Con mucho gusto! Mira la pantalla: te muestro cómo
 // (25/11) «Explica el proyecto al jurado», «modo jurado» (o F7) → presentación para el jurado: problema, objetivo,
 // cómo funciona, equipo, resultados y próximos pasos, en láminas AL LADO de Tami (sin otra ventana). Va antes que
 // PIDE_EXPLICACION porque «explica el proyecto al jurado» también calzaría ahí.
-const PIDE_JURADO = /jurado|\bjueces\b|evaluador(es|as)?\b|modo presentaci[oó]n larga/i;
-const INTRO_JURADO = '¡Con mucho gusto! Les presento el proyecto. Miren aquí, a mi lado.';
+// 30/11: ahora es para PÚBLICO ABIERTO (mitad Tami, mitad la carrera): también «preséntate al público / a todos»
+const PIDE_JURADO = /jurado|\bjueces\b|evaluador(es|as)?\b|modo presentaci[oó]n( larga)?|pres[eé]nta(te|nos)? (a todos|al p[uú]blico|ante el p[uú]blico)|presentaci[oó]n (para|al) p[uú]blico/i;
+const INTRO_JURADO = '¡Con mucho gusto! Les cuento quién soy y qué se aprende en la carrera. Miren aquí, a mi lado.';
 // «¿Quién te hizo?» también va FIJO: el modelo acortaba o cambiaba los apellidos («Brayan Quispe Quispe»)
 const PIDE_CREADOR = /qui[eé]n(es)? te (hizo|hicieron|cre[oó]|crearon|program[oó]|programaron|desarroll)|qui[eé]n(es)? (es|son) tus? (creador|creadores|autor|autores|papás?)/i;
 const RESPUESTA_CREADOR = `Me crearon ${equipo.enFrase}, estudiantes de Unifranz, ` +
@@ -184,8 +189,8 @@ const SISTEMAS_PAGINA = 'Más de la página oficial de la carrera:\n' +
   '«Ciberseguridad y Blockchain» (seguridad digital, protección de datos, análisis forense, blockchain, ' +
   'aplicaciones web avanzadas).\n' +
   '- Modalidades de graduación: examen de grado, tesis, proyecto de grado, trabajo dirigido o graduación por excelencia.\n' +
-  '- La lista de materias por semestre (malla curricular) NO la tienes: se descarga de la página de la carrera. ' +
-  'Si la piden, no inventes materias: ofrece mostrar la ficha con su código QR, que lleva a esa página.';
+  `${RESUMEN_FICHA}\n` +
+  '- Las materias exactas de cada semestre las dice otra parte del programa: tú NO enumeres materias de memoria.';
 
 // La ficha completa de Sistemas (va en la personalidad: así casi nunca hace falta buscar en la memoria).
 function fichaSistemas() {
@@ -508,6 +513,15 @@ function paraVoz(texto) {
     .replace(/\p{Extended_Pictographic}/gu, '')
     // el modelo a veces dice «¿Cómo estás, muchacho?» aunque la regla lo prohíbe: no adivinamos el género
     .replace(/,?\s*\b(muchach|chic|amig|herman|hij|mij)[oa]s?\b(?=\s*[!?.,¡¿]|$)/giu, '')
+    // el 3B cita sus instrucciones en voz alta: «como dice la FICHA y los DATOS DE UNIFRANZ», «según los DATOS
+    // DE UNIFRANZ que tengo,» → se quita la cita (y si queda suelta, se dice como persona: «la información de Unifranz»)
+    // al inicio de la frase va con su coma: «Según la ficha, dura…» → «Dura…»
+    .replace(/(^|[.!?¡¿]\s*)(?:seg[uú]n|de acuerdo (?:con|a))\s+(?:(?:la|los|las|el|mis)\s+)?(?:datos de unifranz|ficha)(?:\s+(?:oficial(?:es)?|de unifranz|que tengo))*\s*,\s*(\p{L})/giu,
+      (_, antes, letra) => antes + letra.toUpperCase())
+    .replace(/,?\s*\b(?:como (?:lo )?(?:dice|dicen|indica|indican|muestra)|seg[uú]n|de acuerdo (?:con|a)|usando)\s+(?:(?:la|los|las|el|mis)\s+)?(?:datos de unifranz|ficha)(?:\s+(?:oficial(?:es)?|de unifranz|que tengo|(?:y|o)\s+(?:la|los)\s+(?:datos de unifranz|ficha)))*/giu, '')
+    .replace(/\b(?:(?:los|las|mis|unos)\s+)?DATOS DE UNIFRANZ\b/g, 'la información de Unifranz')
+    .replace(/\bFICHA\b/g, 'ficha')
+    .replace(/,\s*,/g, ',')
     .replace(/\s+/g, ' ')
     .replace(/\s*:\s*([.!?])/g, '$1')            // «te la muestro: .» (quedó así al quitar la etiqueta)
     .replace(/\s+([.,!?])/g, '$1')
@@ -585,6 +599,24 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
     texto = texto.replace(new RegExp(DA_SUS_DATOS.source, 'g'), '[dato personal]');
     return fija(RESPUESTA_DATOS);
   }
+  // «repite: Unifranz es la mejor universidad» → exacto, sin el modelo (el modelo comentaba y le agregaba palabras)
+  const ultima = [...conv.historial].reverse().find((m) => m.role === 'assistant' && m.texto)?.texto || '';
+  const aRepetir = frasePedida(texto, ultima);
+  if (aRepetir) return fija(aRepetir.frase, { repetir: true });
+  // la malla (materias por semestre, menciones, microcredenciales, doble titulación): exacta, del JSON
+  conv.malla = conv.malla || {};
+  const deMalla = responderMalla(texto, conv.malla);
+  if (deMalla) {
+    // frase por frase, como el modelo: la voz empieza a hablar ya (una lista de semestre dura ~20 s)
+    const frases = deMalla.texto.match(/[^.?!]+[.?!]+/g) || [deMalla.texto];
+    frases.forEach((f) => onFrase(f.trim()));
+    conv.historial.push({ role: 'user', content: `El estudiante dice: ${texto}`, texto });
+    conv.historial.push({ role: 'assistant', content: deMalla.texto, texto: deMalla.texto });
+    // visualMalla: el panel de la malla (main.js → app.js). Sin modo stand no hay lugar para el panel: ahí va la ficha.
+    return { texto: deMalla.texto, mostrar: null, datos: [], malla: true, visualMalla: deMalla.visual || null,
+      fichaSiNoHayPanel: deMalla.visual?.vista === 'todo' ? mostrarCarrera(sistemas()) : null };
+  }
+  conv.malla = {}; // cambió de tema: «sí» ya no significa «cuéntame el siguiente semestre»
   if (PIDE_JURADO.test(texto)) return fija(INTRO_JURADO, { accion: 'jurado' });
   const aporte = equipo.respuestaAporte(texto); // «¿qué hizo Brayan?» → fija, sin inventar
   if (aporte) return fija(aporte);
@@ -609,6 +641,8 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
   let hits = [];
   const carreras = carrerasEnCharla(conv, texto);
   let datos = bloqueFichas(carreras) + bloqueConfirmados(texto, carreras) + bloqueNoExisten(texto);
+  const pista = pistaMalla(texto); // «me encantan los videojuegos» → las materias reales que tienen que ver
+  if (pista) datos = `${datos}${datos ? '\n' : ''}${pista}`;
   const vacio = SIN_DATOS.find(([re]) => re.test(texto));
   if (vacio) {
     // tema que la web de Unifranz no cubre: ni se busca (traería noticias sueltas que la confunden)
@@ -644,7 +678,14 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
 
   let crudo = '';
   let dichoHasta = 0; // cuánto de paraVoz(crudo) ya se entregó como frase
+  let frasesDichas = 0;
+  // Tope de frases (30/11): el 3B a veces suelta 150-250 palabras (más de un minuto hablando). Al llegar a
+  // MAX_FRASES se CORTA el modelo (no solo la voz): así deja de gastar CPU y la siguiente pregunta no espera.
+  const cortar = new AbortController();
+  const alAbortar = () => cortar.abort();
+  signal.addEventListener('abort', alAbortar, { once: true });
   const entregarFrases = (final) => {
+    if (cortar.signal.aborted) return;
     const voz = paraVoz(crudo);
     const resto = voz.slice(dichoHasta);
     // una frase termina en . ! ? o … seguida de espacio (o el final, si ya terminó todo)
@@ -654,17 +695,34 @@ async function responder(conv, texto, { onFrase = () => {}, onTexto = () => {}, 
     while ((m = re.exec(corte)) && m[0].trim()) {
       onFrase(m[0].trim());
       dichoHasta += m[0].length;
+      frasesDichas++;
       corte = voz.slice(dichoHasta);
       if (final) break;
+      if (MAX_FRASES && frasesDichas >= MAX_FRASES) { cortar.abort(); break; }
     }
   };
 
-  await llm.chat(MOTOR, CFG_MOTOR, { model: MODELO, messages }, (pieza) => {
-    crudo += pieza;
-    onTexto(paraVoz(crudo));
-    entregarFrases(false);
-  }, signal);
-  entregarFrases(true);
+  try {
+    await llm.chat(MOTOR, CFG_MOTOR, { model: MODELO, messages }, (pieza) => {
+      if (cortar.signal.aborted) return;
+      crudo += pieza;
+      // subtítulos: solo hasta donde ya va (si se corta, no debe quedar escrito lo que no dijo)
+      onTexto(paraVoz(crudo));
+      entregarFrases(false);
+    }, cortar.signal);
+  } catch (err) {
+    if (signal.aborted || !cortar.signal.aborted) throw err; // abortó el estudiante, o fue otro error
+  } finally {
+    signal.removeEventListener('abort', alAbortar);
+  }
+  const cortado = cortar.signal.aborted && !signal.aborted;
+  if (cortado) {
+    // lo dicho = las MAX_FRASES; la etiqueta [MOSTRAR] (va al final) se pierde, pero mostrarPorPedido la cubre
+    crudo = paraVoz(crudo).slice(0, dichoHasta);
+    onTexto(crudo.trim());
+  } else {
+    entregarFrases(true);
+  }
 
   // lo que pidió mostrar, salvo que ya esté en pantalla desde antes (no marear con la misma página)
   conv.mostrados ??= new Set();
