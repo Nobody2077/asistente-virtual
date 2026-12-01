@@ -136,12 +136,15 @@ function semestre(n, estado) {
   // el Proyecto Integrador al final de la lista: así se le puede dar su frase propia
   const orden = [...comunes.filter((m) => !esIntegrador(m)), ...comunes.filter(esIntegrador)];
   const nombres = orden.map((m) => (esIntegrador(m) ? `el ${paraDecir(m)}` : paraDecir(m)));
-  let texto = `En ${ORDINAL[n]} semestre llevas ${enLista(nombres)}.`;
+  // listas largas en DOS frases: se escuchan mejor y el subtítulo (una frase a la vez) cabe en la franja
+  let texto = nombres.length > 4
+    ? `En ${ORDINAL[n]} semestre llevas ${enLista(nombres.slice(0, 3))}. También llevas ${enLista(nombres.slice(3))}.`
+    : `En ${ORDINAL[n]} semestre llevas ${enLista(nombres)}.`;
   const ia = todas.filter((m) => m.mencion === 'IA');
   const ciber = todas.filter((m) => m.mencion === 'CIBER');
   if (ia.length) {
-    texto += ` Y según la mención que elijas: en ${MALLA.menciones.IA}, ${enLista(ia.map(paraDecir))}; ` +
-      `y en ${MALLA.menciones.CIBER}, ${enLista(ciber.map(paraDecir))}.`;
+    texto += ` Y según la mención que elijas, en ${MALLA.menciones.IA} llevas ${enLista(ia.map(paraDecir))}.` +
+      ` En ${MALLA.menciones.CIBER}, ${enLista(ciber.map(paraDecir))}.`;
   }
   if (n === 1) texto += ' Desde el primer semestre ya trabajas en un proyecto integrador, con desafíos reales.';
   if (n === 8) texto += ' La Práctica Profesional se hace con todo el séptimo semestre aprobado.';

@@ -59,7 +59,9 @@ const voz = new Voz({
 // --- subtítulos ----------------------------------------------------------------------------------
 let ocultarBurbuja = null;
 function mostrarBurbuja(contenido, { estudiante = false, html = false } = {}) {
-  demo.ocultar(); // habla alguien (o ella): la demo se va para dejar lugar a la burbuja
+  // habla alguien (o ella): la demo se va para dejar lugar a la burbuja. EXCEPTO en la presentación F7:
+  // ahí la demo ES la lámina (memoria, camino) y los subtítulos van en la franja de abajo (1/12: se borraban).
+  if (!document.body.classList.contains('con-jurado')) demo.ocultar();
   clearTimeout(ocultarBurbuja);
   burbuja.classList.remove('oculta');
   burbuja.classList.toggle('estudiante', estudiante);
@@ -104,7 +106,12 @@ function caraPara(frase) {
 // subtítulos de una película). Si la voz falla, voz.js avisa igual y el texto aparece sin audio.
 let dicho = '';                        // lo que ya dijo en esta respuesta (se vacía con cada pregunta o invitación)
 const alSonarFrase = (frase, g = null, subtitulo = true) => () => {
-  if (subtitulo) { dicho = dicho ? `${dicho} ${frase}` : frase; mostrarBurbuja(dicho); }
+  if (subtitulo) {
+    dicho = dicho ? `${dicho} ${frase}` : frase;
+    // con la malla o las láminas, el subtítulo es una franja chica: solo la frase que suena (como en la tele)
+    const franja = STAND && document.body.matches('.con-malla, .con-jurado');
+    mostrarBurbuja(franja ? frase : dicho);
+  }
   avatar.emocion(...caraPara(frase));
   if (g) { avatar.gesto(g); proximoExplicar = Date.now() + 3000; }
 };
