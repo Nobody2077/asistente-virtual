@@ -295,6 +295,8 @@ body.stand #demo {
 }
 body.stand.con-demo #demo { opacity: 1; transform: none; }
 body.stand.con-demo #cartel { opacity: 0; }
+/* en la presentación F7 (horizontal) la demo es una lámina: sube para no chocar con la franja de subtítulos */
+body.stand.con-jurado:not(.vertical) #demo { top: 30vh; height: 47vh; }
 #demo-titulo {
   margin: 0; font-size: calc(var(--u) * 44); line-height: 1.05; font-weight: 900;
   text-shadow: 0 calc(var(--u) * 3) calc(var(--u) * 14) rgba(110, 30, 0, .35);

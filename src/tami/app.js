@@ -59,7 +59,9 @@ const voz = new Voz({
 // --- subtítulos ----------------------------------------------------------------------------------
 let ocultarBurbuja = null;
 function mostrarBurbuja(contenido, { estudiante = false, html = false } = {}) {
-  demo.ocultar(); // habla alguien (o ella): la demo se va para dejar lugar a la burbuja
+  // habla alguien (o ella): la demo se va para dejar lugar a la burbuja. EXCEPTO en la presentación F7:
+  // ahí la demo ES la lámina (memoria, camino) y los subtítulos van en la franja de abajo (1/12: se borraban).
+  if (!document.body.classList.contains('con-jurado')) demo.ocultar();
   clearTimeout(ocultarBurbuja);
   burbuja.classList.remove('oculta');
   burbuja.classList.toggle('estudiante', estudiante);
